@@ -6,6 +6,7 @@
 #include <string>
 #include <mutex>
 #include <cstring>
+#include <sys/stat.h>
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "RetroEmuCore", __VA_ARGS__)
 using EnvFn = bool(*)(unsigned, void*);
@@ -27,26 +28,55 @@ struct Session {
     void (*set_env)(EnvFn) = nullptr; void (*set_video)(VideoFn) = nullptr;
     void (*set_audio)(AudioFn) = nullptr; void (*set_audio_batch)(AudioBatchFn) = nullptr;
     void (*set_input_poll)(InputPollFn) = nullptr; void (*set_input_state)(InputStateFn) = nullptr;
-    std::vector<uint32_t> pixels; unsigned width=0, height=0; bool game=false;
+    std::vector<uint32_t> pixels; unsigned width=0, height=0; unsigned pixelFormat=1; bool game=false;
 };
 static std::mutex gMutex;
 static Session* gSession = nullptr;
+static std::string gSystemDir, gSaveDir, gAssetsDir;
 static bool environment(unsigned cmd, void* data) {
     switch (cmd) {
-        case 3: return true; // GET_CAN_DUPE
-        case 10: return true; // SET_PIXEL_FORMAT (accept XRGB8888)
-        case 15: return true; // SHUTDOWN
-        case 18: return true; // SET_SUPPORT_NO_GAME
-        default: break;
+        case 3:
+            if (data) *static_cast<bool*>(data) = false;
+            return true;
+        case 7: return true;
+        case 9:
+            if (data) *static_cast<const char**>(data) = gSystemDir.c_str();
+            return true;
+        case 10:
+            if (!gSession || !data) return false;
+            gSession->pixelFormat = *static_cast<unsigned*>(data);
+            return gSession->pixelFormat <= 2;
+        case 18: return true;
+        case 30:
+            if (data) *static_cast<const char**>(data) = gAssetsDir.c_str();
+            return true;
+        case 31:
+            if (data) *static_cast<const char**>(data) = gSaveDir.c_str();
+            return true;
+        default: return false;
     }
-    return false;
 }
 static void video(const void* data, unsigned w, unsigned h, size_t pitch) {
     std::lock_guard<std::mutex> lock(gMutex);
     if (!gSession || !data || !w || !h || w > 4096 || h > 4096) return;
     gSession->width=w; gSession->height=h; gSession->pixels.resize((size_t)w*h);
     const auto* src=(const uint8_t*)data;
-    for (unsigned y=0;y<h;y++) std::memcpy(gSession->pixels.data()+y*w, src+y*pitch, w*4);
+    for (unsigned y=0;y<h;y++) {
+        if (gSession->pixelFormat == 1) {
+            std::memcpy(gSession->pixels.data()+y*w, src+y*pitch, w*4);
+        } else {
+            const auto* row=reinterpret_cast<const uint16_t*>(src+y*pitch);
+            for (unsigned x=0;x<w;x++) {
+                uint16_t px=row[x]; unsigned r,g,b;
+                if (gSession->pixelFormat == 0) {
+                    r=((px>>10)&31)*255/31; g=((px>>5)&31)*255/31; b=(px&31)*255/31;
+                } else {
+                    r=((px>>11)&31)*255/31; g=((px>>5)&63)*255/63; b=(px&31)*255/31;
+                }
+                gSession->pixels[(size_t)y*w+x]=0xff000000u|(r<<16)|(g<<8)|b;
+            }
+        }
+    }
 }
 static void audio(int16_t, int16_t) {}
 static size_t audioBatch(const int16_t*, size_t frames) { return frames; }
@@ -63,6 +93,13 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_com_retroemu_core_LibretroBridge_nativeLoadCore(JNIEnv* env, jobject, jlong handle, jstring path) {
     auto* s=reinterpret_cast<Session*>(handle); if (!s || !path) return JNI_FALSE;
     const char* p=env->GetStringUTFChars(path,nullptr);
+    std::string corePath(p);
+    size_t slash=corePath.find_last_of('/');
+    std::string coreDir=slash==std::string::npos ? "." : corePath.substr(0,slash);
+    size_t parent=coreDir.find_last_of('/');
+    std::string filesDir=parent==std::string::npos ? coreDir : coreDir.substr(0,parent);
+    gSystemDir=filesDir+"/system"; gSaveDir=filesDir+"/saves"; gAssetsDir=filesDir+"/assets";
+    mkdir(gSystemDir.c_str(),0700); mkdir(gSaveDir.c_str(),0700); mkdir(gAssetsDir.c_str(),0700);
     s->library=dlopen(p,RTLD_NOW|RTLD_LOCAL); env->ReleaseStringUTFChars(path,p);
     if (!s->library) { LOGE("dlopen: %s",dlerror()); return JNI_FALSE; }
     s->init=sym<decltype(s->init)>(s->library,"retro_init");
