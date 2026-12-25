@@ -25,6 +25,27 @@ class CoreInstaller(context: Context) {
         }
     }
 
+    /**
+     * Consulta el índice del servidor Libretro al abrir el descargador.
+     * Solo muestra paquetes que existen en el buildbot para esta ABI.
+     */
+    suspend fun catalogOnline(): List<CoreEntry> = withContext(Dispatchers.IO) {
+        val connection = (URL(baseUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15000
+            readTimeout = 20000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "RetroEmu Android")
+        }
+        try {
+            val html = connection.inputStream.bufferedReader().use { it.readText() }
+            val availableFiles = Regex("[A-Za-z0-9_.-]+\\.so\\.zip")
+                .findAll(html).map { it.value }.toSet()
+            catalog().filter { it.file in availableFiles }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     fun coreFile(entry: CoreEntry): File = File(coreDir, "${entry.id}.so")
 
     fun installed(entry: CoreEntry): Boolean = coreFile(entry).let { it.isFile && it.length() > 0L }
