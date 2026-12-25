@@ -130,5 +130,35 @@
     "name": "HBMAME",
     "system": "Arcade homebrew",
     "file": "hbmame_libretro_android.so.zip"
+  },
+  {
+    "id": "parallel_n64",
+    "name": "ParaLLEl N64",
+    "system": "Nintendo 64",
+    "file": "parallel_n64_libretro_android.so.zip"
+  },
+  {
+    "id": "pcsx2",
+    "name": "PCSX2",
+    "system": "PlayStation 2 (experimental)",
+    "file": "pcsx2_libretro_android.so.zip"
+  },
+  {
+    "id": "armsx2",
+    "name": "ARMSX2",
+    "system": "PlayStation 2 (experimental)",
+    "file": "armsx2_libretro_android.so.zip"
+  },
+  {
+    "id": "play",
+    "name": "Play!",
+    "system": "PlayStation 2 (experimental)",
+    "file": "play_libretro_android.so.zip"
+  },
+  {
+    "id": "pokemini",
+    "name": "PokeMini",
+    "system": "Pokémon Mini",
+    "file": "pokemini_libretro_android.so.zip"
   }
 ]
