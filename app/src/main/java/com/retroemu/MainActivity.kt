@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -149,46 +150,67 @@ private fun GameScreen() {
 
 @Composable
 private fun CoreScreen() {
-    Text("CATÁLOGO DE NÚCLEOS", color = Accent, fontWeight = FontWeight.Bold)
-    Text("Hoja de ruta de integración · consulta CORE_MATRIX.md", color = Muted, fontSize = 11.sp)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val installer = remember { com.retroemu.core.CoreInstaller(context) }
+    val scope = rememberCoroutineScope()
+    var entries by remember { mutableStateOf(emptyList<com.retroemu.core.CoreEntry>()) }
+    var installed by remember { mutableStateOf(setOf<String>()) }
+    var busy by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        entries = installer.catalog()
+        installed = entries.filter { installer.coreFile(it).exists() }.map { it.id }.toSet()
+    }
+
+    Text("NÚCLEOS LIBRETRO PARA ANDROID", color = Accent, fontWeight = FontWeight.Bold)
+    Text("Descarga los binarios ARM64 oficiales y guárdalos en el almacenamiento privado de RetroEmu.",
+        color = Muted, fontSize = 11.sp)
+    message?.let {
+        Spacer(Modifier.height(8.dp))
+        Text(it, color = Accent, fontSize = 11.sp)
+    }
     Spacer(Modifier.height(10.dp))
-    val systems = listOf(
-        Triple("NINTENDO · NES / FAMICOM", "FCEUmm · Nestopia · Mesen", "Por integrar"),
-        Triple("NINTENDO · SNES", "Snes9x · bsnes · Mesen-S", "Por integrar"),
-        Triple("NINTENDO · GAME BOY / COLOR", "SameBoy · Gambatte · TGB Dual", "Por integrar"),
-        Triple("NINTENDO · GAME BOY ADVANCE", "mGBA · gpSP · VBA-M", "Por integrar"),
-        Triple("NINTENDO · VIRTUAL BOY", "Beetle VB", "Por integrar"),
-        Triple("NINTENDO · NINTENDO 64", "Mupen64Plus-Next · ParaLLEl N64", "Pruebas GPU pendientes"),
-        Triple("NINTENDO · DS / DSi", "melonDS DS · DeSmuME", "Pruebas táctiles pendientes"),
-        Triple("NINTENDO · 3DS", "Azahar · Citra", "Experimental · validar Android"),
-        Triple("NINTENDO · GAMECUBE / WII", "Dolphin", "Experimental · validar Android"),
-        Triple("NINTENDO · POKÉMON MINI", "PokeMini", "Por integrar"),
-        Triple("SONY · PLAYSTATION 2", "LRPS2 · PCEE2 · Play!", "LRPS2 no disponible en Android/ARM"),
-        Triple("ATARI · 2600", "Stella · Stella 2014 · Stella 2023", "Por integrar"),
-        Triple("ATARI · 5200 / 8-BIT / XEGS", "a5200 · Atari800", "Por integrar"),
-        Triple("ATARI · 7800", "ProSystem", "Por integrar"),
-        Triple("ATARI · LYNX", "Handy · Beetle Lynx · Gearlynx", "Por integrar"),
-        Triple("ATARI · ST / STE / TT / FALCON", "Hatari · hatariB", "Por integrar"),
-        Triple("ATARI · JAGUAR", "Virtual Jaguar", "Experimental · validar ARM"),
-        Triple("ARCADE · MULTISISTEMA", "MAME Current", "Por integrar · exigente"),
-        Triple("ARCADE · CLÁSICO", "MAME 2003+ · 2003 · 2010 · 2015 · 2016", "Por integrar · ROM sets específicos"),
-        Triple("ARCADE · NEO GEO / CPS / 2D", "FinalBurn Neo", "Por integrar"),
-        Triple("ARCADE · LASERDISC", "Daphne · DirkSimple", "Por integrar"),
-        Triple("ARCADE · PONG / PRE-CPU", "DICE", "Por integrar"),
-        Triple("ARCADE · HOMEBREW", "HBMAME", "Por integrar")
-    )
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(systems) { (system, core, status) ->
+        items(entries) { entry ->
             Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Column(Modifier.fillMaxWidth().padding(13.dp)) {
-                    Text(system, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    Text(core, color = Muted, fontSize = 12.sp)
-                    Text(status, color = Accent, fontSize = 10.sp)
+                Row(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.name, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(entry.system, color = Muted, fontSize = 11.sp)
+                        Text(if (entry.id in installed) "Instalado · ARM64" else "Disponible para descargar",
+                            color = if (entry.id in installed) Color(0xFF71D6A0) else Accent, fontSize = 10.sp)
+                    }
+                    Button(
+                        enabled = busy == null && entry.id !in installed,
+                        onClick = {
+                            scope.launch {
+                                busy = entry.id
+                                message = "Descargando ${entry.name}…"
+                                try {
+                                    installer.install(entry)
+                                    installed = installed + entry.id
+                                    message = "${entry.name} instalado correctamente."
+                                } catch (error: Exception) {
+                                    message = "Error al instalar ${entry.name}: ${error.message ?: "descarga fallida"}"
+                                } finally {
+                                    busy = null
+                                }
+                            }
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(if (busy == entry.id) "…" else if (entry.id in installed) "Listo" else "Instalar",
+                            fontSize = 11.sp)
+                    }
                 }
             }
         }
     }
-    Text("Aviso: catálogo objetivo, no cores ya instalados. Cada binario requiere revisión de licencia, compilación por ABI y pruebas reales. BIOS y ROMs no se distribuyen.",
+    Text("Origen: buildbot oficial de Libretro. Solo se instala el núcleo, no incluye juegos ni BIOS. La carga de juegos, vídeo, audio y controles se completará en la siguiente fase del frontend.",
         color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
 }
 
