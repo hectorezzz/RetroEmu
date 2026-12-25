@@ -156,19 +156,25 @@ private fun CoreScreen() {
     var entries by remember { mutableStateOf(emptyList<com.retroemu.core.CoreEntry>()) }
     var installed by remember { mutableStateOf(setOf<String>()) }
     var busy by remember { mutableStateOf<String?>(null) }
+    var downloadProgress by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         entries = installer.catalog()
-        installed = entries.filter { installer.coreFile(it).exists() }.map { it.id }.toSet()
+        installed = entries.filter { installer.installed(it) }.map { it.id }.toSet()
     }
 
-    Text("NÚCLEOS LIBRETRO PARA ANDROID", color = Accent, fontWeight = FontWeight.Bold)
-    Text("Descarga los binarios ARM64 oficiales y guárdalos en el almacenamiento privado de RetroEmu.",
+    Text("DESCARGADOR DE NÚCLEOS", color = Accent, fontWeight = FontWeight.Bold)
+    Text("Descarga e instala núcleos directamente desde RetroEmu, como en RetroArch. No necesitas salir de la aplicación.",
         color = Muted, fontSize = 11.sp)
     message?.let {
         Spacer(Modifier.height(8.dp))
         Text(it, color = Accent, fontSize = 11.sp)
+    }
+    if (busy != null) {
+        Spacer(Modifier.height(6.dp))
+        LinearProgressIndicator(progress = { downloadProgress / 100f }, modifier = Modifier.fillMaxWidth())
+        Text("$downloadProgress%", color = Muted, fontSize = 10.sp)
     }
     Spacer(Modifier.height(10.dp))
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -185,15 +191,16 @@ private fun CoreScreen() {
                             color = if (entry.id in installed) Color(0xFF71D6A0) else Accent, fontSize = 10.sp)
                     }
                     Button(
-                        enabled = busy == null && entry.id !in installed,
+                        enabled = busy == null,
                         onClick = {
                             scope.launch {
                                 busy = entry.id
+                                downloadProgress = 0
                                 message = "Descargando ${entry.name}…"
                                 try {
-                                    installer.install(entry)
+                                    installer.install(entry) { value -> downloadProgress = value }
                                     installed = installed + entry.id
-                                    message = "${entry.name} instalado correctamente."
+                                    message = "${entry.name} instalado y listo."
                                 } catch (error: Exception) {
                                     message = "Error al instalar ${entry.name}: ${error.message ?: "descarga fallida"}"
                                 } finally {
@@ -203,14 +210,14 @@ private fun CoreScreen() {
                         },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                     ) {
-                        Text(if (busy == entry.id) "…" else if (entry.id in installed) "Listo" else "Instalar",
+                        Text(if (busy == entry.id) "…" else if (entry.id in installed) "Actualizar" else "Instalar",
                             fontSize = 11.sp)
                     }
                 }
             }
         }
     }
-    Text("Origen: buildbot oficial de Libretro. Solo se instala el núcleo, no incluye juegos ni BIOS. La carga de juegos, vídeo, audio y controles se completará en la siguiente fase del frontend.",
+    Text("Fuente oficial: Libretro Buildbot. Los núcleos se descargan e instalan dentro de la app. No se incluyen juegos, BIOS ni firmware.",
         color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
 }
 
