@@ -160,7 +160,11 @@ private fun CoreScreen() {
     var message by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        entries = installer.catalog()
+        entries = try {
+            installer.catalogOnline()
+        } catch (_: Exception) {
+            installer.catalog()
+        }
         installed = entries.filter { installer.installed(it) }.map { it.id }.toSet()
     }
 
