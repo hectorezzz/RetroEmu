@@ -37,7 +37,6 @@ static bool environment(unsigned cmd, void* data) {
         case 10: return true; // SET_PIXEL_FORMAT (accept XRGB8888)
         case 15: return true; // SHUTDOWN
         case 18: return true; // SET_SUPPORT_NO_GAME
-        case  av: break;
         default: break;
     }
     return false;
