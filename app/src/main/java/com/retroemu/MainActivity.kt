@@ -150,29 +150,46 @@ private fun GameScreen() {
 @Composable
 private fun CoreScreen() {
     Text("CATÁLOGO DE NÚCLEOS", color = Accent, fontWeight = FontWeight.Bold)
+    Text("Hoja de ruta de integración · consulta CORE_MATRIX.md", color = Muted, fontSize = 11.sp)
     Spacer(Modifier.height(10.dp))
     val systems = listOf(
-        "NES" to "Nestopia / FCEUmm",
-        "SNES" to "Snes9x",
-        "Mega Drive" to "Genesis Plus GX",
-        "Game Boy Advance" to "mGBA",
-        "PlayStation" to "PCSX ReARMed"
+        Triple("NINTENDO · NES / FAMICOM", "FCEUmm · Nestopia · Mesen", "Por integrar"),
+        Triple("NINTENDO · SNES", "Snes9x · bsnes · Mesen-S", "Por integrar"),
+        Triple("NINTENDO · GAME BOY / COLOR", "SameBoy · Gambatte · TGB Dual", "Por integrar"),
+        Triple("NINTENDO · GAME BOY ADVANCE", "mGBA · gpSP · VBA-M", "Por integrar"),
+        Triple("NINTENDO · VIRTUAL BOY", "Beetle VB", "Por integrar"),
+        Triple("NINTENDO · NINTENDO 64", "Mupen64Plus-Next · ParaLLEl N64", "Pruebas GPU pendientes"),
+        Triple("NINTENDO · DS / DSi", "melonDS DS · DeSmuME", "Pruebas táctiles pendientes"),
+        Triple("NINTENDO · 3DS", "Azahar · Citra", "Experimental · validar Android"),
+        Triple("NINTENDO · GAMECUBE / WII", "Dolphin", "Experimental · validar Android"),
+        Triple("NINTENDO · POKÉMON MINI", "PokeMini", "Por integrar"),
+        Triple("SONY · PLAYSTATION 2", "LRPS2 · PCEE2 · Play!", "LRPS2 no disponible en Android/ARM"),
+        Triple("ATARI · 2600", "Stella · Stella 2014 · Stella 2023", "Por integrar"),
+        Triple("ATARI · 5200 / 8-BIT / XEGS", "a5200 · Atari800", "Por integrar"),
+        Triple("ATARI · 7800", "ProSystem", "Por integrar"),
+        Triple("ATARI · LYNX", "Handy · Beetle Lynx · Gearlynx", "Por integrar"),
+        Triple("ATARI · ST / STE / TT / FALCON", "Hatari · hatariB", "Por integrar"),
+        Triple("ATARI · JAGUAR", "Virtual Jaguar", "Experimental · validar ARM"),
+        Triple("ARCADE · MULTISISTEMA", "MAME Current", "Por integrar · exigente"),
+        Triple("ARCADE · CLÁSICO", "MAME 2003+ · 2003 · 2010 · 2015 · 2016", "Por integrar · ROM sets específicos"),
+        Triple("ARCADE · NEO GEO / CPS / 2D", "FinalBurn Neo", "Por integrar"),
+        Triple("ARCADE · LASERDISC", "Daphne · DirkSimple", "Por integrar"),
+        Triple("ARCADE · PONG / PRE-CPU", "DICE", "Por integrar"),
+        Triple("ARCADE · HOMEBREW", "HBMAME", "Por integrar")
     )
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(systems) { (system, core) ->
+        items(systems) { (system, core, status) ->
             Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(system, fontWeight = FontWeight.Bold)
-                        Text(core, color = Muted, fontSize = 12.sp)
-                    }
-                    Text("Por integrar", color = Accent, fontSize = 11.sp)
+                Column(Modifier.fillMaxWidth().padding(13.dp)) {
+                    Text(system, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(core, color = Muted, fontSize = 12.sp)
+                    Text(status, color = Accent, fontSize = 10.sp)
                 }
             }
         }
     }
-    Text("Los núcleos se incorporarán como bibliotecas nativas compatibles con la arquitectura del dispositivo y sus licencias.",
-        color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+    Text("Aviso: catálogo objetivo, no cores ya instalados. Cada binario requiere revisión de licencia, compilación por ABI y pruebas reales. BIOS y ROMs no se distribuyen.",
+        color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
 }
 
 @Composable
