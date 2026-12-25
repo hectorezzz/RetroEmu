@@ -1,56 +1,61 @@
-# Matriz de núcleos objetivo de RetroEmu
+# Núcleos Android reales de RetroEmu
 
-Este documento es una hoja de ruta de compatibilidad. **No afirma que estos núcleos estén ya compilados, integrados ni probados en Android.**
+RetroEmu ya incluye un catálogo de **40 paquetes binarios Libretro ARM64 descargables** desde el buildbot oficial. La pestaña **Núcleos** permite descargarlos e instalarlos en el almacenamiento privado de la app. Los paquetes son bibliotecas nativas `.so`, no nombres de catálogo ficticios.
+
+La integración actual incorpora el instalador, el puente JNI y un cargador nativo inicial. **Todavía no equivale a una experiencia de juego completa**: faltan conectar la selección de ROM, renderizado en pantalla, audio y controles al bucle de emulación y validar cada core en dispositivos reales.
 
 ## Nintendo
-| Sistema | Núcleos objetivo | Estado |
-|---|---|---|
-| NES / Famicom | FCEUmm, Nestopia, Mesen | Por integrar |
-| SNES / Super Famicom | Snes9x, bsnes, Mesen-S | Por integrar |
-| Game Boy / Color | SameBoy, Gambatte, TGB Dual | Por integrar |
-| Game Boy Advance | mGBA, gpSP, VBA-M | Por integrar |
-| Virtual Boy | Beetle VB | Por integrar |
-| Nintendo 64 | Mupen64Plus-Next, ParaLLEl N64 | Por integrar; pruebas GPU |
-| Nintendo DS / DSi | melonDS DS, DeSmuME | Por integrar; validar controles táctiles |
-| Nintendo 3DS | Azahar, Citra | Experimental; validar ABI/licencia/rendimiento |
-| GameCube / Wii | Dolphin | Experimental; validar Android |
-| Pokémon Mini | PokeMini | Por integrar |
+| Sistema | Núcleos con paquete Android |
+|---|---|
+| NES / Famicom | FCEUmm |
+| SNES | Snes9x |
+| Game Boy / Color | Gambatte, SameBoy, TGB Dual |
+| Game Boy Advance | mGBA, gpSP, VBA-M |
+| Virtual Boy | Beetle VB |
+| Nintendo 64 | Mupen64Plus-Next GLES3, ParaLLEl N64 |
+| Nintendo DS / DSi | melonDS DS |
+| Nintendo 3DS | Azahar, Citra (experimental) |
+| GameCube / Wii | Dolphin (experimental) |
+| Pokémon Mini | PokeMini |
 
 ## Sony
-| Sistema | Núcleos objetivo | Estado |
+| Sistema | Núcleos con paquete Android | Estado |
 |---|---|---|
-| PlayStation 2 | LRPS2, PCEE2, Play! | LRPS2 oficial no está disponible para Android/ARM. No marcar como compatible Android hasta validar una alternativa nativa real. |
+| PlayStation 2 | PCSX2, ARMSX2, Play!, PCEE2 | Disponibles como builds ARM64 en el buildbot; integración y rendimiento por validar |
+| PlayStation 2 | LRPS2 | No incluido: el core oficial no ofrece soporte Android/ARM |
 
 ## Atari
-| Sistema | Núcleos objetivo | Estado |
-|---|---|---|
-| Atari 2600 | Stella, Stella 2014, Stella 2023 | Por integrar |
-| Atari 5200 | a5200, Atari800 | Por integrar |
-| Atari 7800 | ProSystem | Por integrar |
-| Atari 8-bit / XEGS | Atari800 | Por integrar |
-| Atari Lynx | Handy, Beetle Lynx, Gearlynx | Por integrar |
-| Atari ST / STE / TT / Falcon | Hatari, hatariB | Por integrar |
-| Atari Jaguar | Virtual Jaguar | Experimental; validar ARM |
+| Sistema | Núcleos con paquete Android |
+|---|---|
+| Atari 2600 | Stella, Stella 2014, Stella 2023 |
+| Atari 5200 | a5200 |
+| Atari 8-bit / XEGS | Atari800 |
+| Atari 7800 | ProSystem |
+| Atari Lynx | Handy, Gearlynx |
+| Atari ST / STE / TT / Falcon | Hatari, hatariB |
+| Atari Jaguar | Virtual Jaguar (experimental) |
 
 ## Arcade
-| Familia | Núcleos objetivo | Estado |
-|---|---|---|
-| Arcade multi-sistema | MAME Current | Por integrar; muy exigente y dependiente de versión de ROM set |
-| Arcade clásico | MAME 2003-Plus, 2003, 2010, 2015, 2016 | Por integrar; ROM sets por versión |
-| Neo Geo / CPS / arcade 2D | FinalBurn Neo | Por integrar |
-| Laserdisc | Daphne, DirkSimple | Por integrar; medios adicionales |
-| Pre-CPU / Pong | DICE | Por integrar |
-| Homebrew arcade | HBMAME | Por integrar |
+| Familia | Núcleos con paquete Android |
+|---|---|
+| Multi-sistema | MAME Current |
+| Versiones clásicas | MAME 2003-Plus, 2010, 2015, 2016 |
+| Neo Geo / CPS / arcade 2D | FinalBurn Neo |
+| Laserdisc | Daphne, DirkSimple |
+| Electromecánicos / Pong | DICE |
+| Homebrew arcade | HBMAME |
 
-## Reglas de integración
-1. Cada core debe tener revisión de licencia y avisos de copyright.
-2. Compilar por ABI Android (arm64-v8a primero; armeabi-v7a solo cuando el core lo soporte).
-3. Verificar símbolos/exportaciones Libretro y callbacks antes de empaquetar.
-4. Ejecutar pruebas de arranque, carga de contenido, vídeo, audio, input y cierre.
-5. No empaquetar BIOS, firmware ni ROMs protegidos. La app solo debe permitir al usuario seleccionar archivos que tenga derecho a usar.
-6. No mostrar un core como «instalado» hasta que el binario correcto esté empaquetado y pase una prueba en dispositivo.
+## Detalles técnicos
+- ABI incluida en esta primera fase: `arm64-v8a`.
+- Fuente de los paquetes: `https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/`.
+- Los ZIP se descargan a petición, se extrae la biblioteca `.so` y se guarda en `files/cores`.
+- El frontend JNI carga la biblioteca con `dlopen`, inicializa la API Libretro y proporciona callbacks básicos de vídeo, audio, input y directorios.
+- El cargador admite juegos que requieren ruta completa y juegos que se pasan en memoria.
+- No se incluyen ROMs, BIOS ni firmware. El usuario debe aportar los archivos que tenga derecho a utilizar.
+- MAME Current y HBMAME ocupan bastante más que los cores clásicos y requieren conjuntos de ROM compatibles con su versión.
 
-## Fuentes de referencia
-- Lista oficial de cores: https://docs.libretro.com/guides/core-list/
-- Documentación LRPS2 y sus limitaciones de plataforma: https://docs.libretro.com/library/lrps2/
-- Licencias de Libretro y sus cores: https://docs.libretro.com/development/licenses/
+## Referencias oficiales
+- [Instalación manual de cores Libretro](https://docs.libretro.com/guides/download-cores/)
+- [Buildbot Android ARM64](https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/)
+- [API Libretro](https://docs.libretro.com/development/cores/developing-cores/)
+- [Licencias de Libretro](https://docs.libretro.com/development/licenses/)
