@@ -7,6 +7,7 @@
 #include <mutex>
 #include <cstring>
 #include <sys/stat.h>
+#include <fstream>
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "RetroEmuCore", __VA_ARGS__)
 using EnvFn = bool(*)(unsigned, void*);
@@ -24,6 +25,7 @@ struct Session {
     void (*init)() = nullptr; void (*deinit)() = nullptr;
     void (*load_game_unload)() = nullptr;
     bool (*load_game)(const GameInfo*) = nullptr;
+    void (*get_system_info)(SystemInfo*) = nullptr;
     void (*run)() = nullptr;
     void (*set_env)(EnvFn) = nullptr; void (*set_video)(VideoFn) = nullptr;
     void (*set_audio)(AudioFn) = nullptr; void (*set_audio_batch)(AudioBatchFn) = nullptr;
@@ -105,6 +107,7 @@ Java_com_retroemu_core_LibretroBridge_nativeLoadCore(JNIEnv* env, jobject, jlong
     s->init=sym<decltype(s->init)>(s->library,"retro_init");
     s->deinit=sym<decltype(s->deinit)>(s->library,"retro_deinit");
     s->load_game=sym<decltype(s->load_game)>(s->library,"retro_load_game");
+    s->get_system_info=sym<decltype(s->get_system_info)>(s->library,"retro_get_system_info");
     s->load_game_unload=sym<decltype(s->load_game_unload)>(s->library,"retro_unload_game");
     s->run=sym<decltype(s->run)>(s->library,"retro_run");
     s->set_env=sym<decltype(s->set_env)>(s->library,"retro_set_environment");
@@ -113,7 +116,7 @@ Java_com_retroemu_core_LibretroBridge_nativeLoadCore(JNIEnv* env, jobject, jlong
     s->set_audio_batch=sym<decltype(s->set_audio_batch)>(s->library,"retro_set_audio_sample_batch");
     s->set_input_poll=sym<decltype(s->set_input_poll)>(s->library,"retro_set_input_poll");
     s->set_input_state=sym<decltype(s->set_input_state)>(s->library,"retro_set_input_state");
-    if (!s->init || !s->load_game || !s->run || !s->set_env || !s->set_video) return JNI_FALSE;
+    if (!s->init || !s->load_game || !s->get_system_info || !s->run || !s->set_env || !s->set_video) return JNI_FALSE;
     { std::lock_guard<std::mutex> lock(gMutex); gSession=s; }
     s->set_env(environment); s->set_video(video);
     if (s->set_audio) s->set_audio(audio);
@@ -126,7 +129,16 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_com_retroemu_core_LibretroBridge_nativeLoadGame(JNIEnv* env, jobject, jlong handle, jstring path) {
     auto* s=reinterpret_cast<Session*>(handle); if (!s || !s->load_game || !path) return JNI_FALSE;
     const char* p=env->GetStringUTFChars(path,nullptr);
-    GameInfo info{p,nullptr,0,nullptr}; bool ok=s->load_game(&info);
+    SystemInfo system{}; s->get_system_info(&system);
+    std::vector<uint8_t> content;
+    const void* data=nullptr; size_t size=0;
+    if (!system.need_fullpath) {
+        std::ifstream input(p,std::ios::binary);
+        if (!input) { env->ReleaseStringUTFChars(path,p); return JNI_FALSE; }
+        content.assign(std::istreambuf_iterator<char>(input),std::istreambuf_iterator<char>());
+        data=content.data(); size=content.size();
+    }
+    GameInfo info{p,data,size,nullptr}; bool ok=s->load_game(&info);
     env->ReleaseStringUTFChars(path,p); s->game=ok; return ok?JNI_TRUE:JNI_FALSE;
 }
 extern "C" JNIEXPORT void JNICALL
