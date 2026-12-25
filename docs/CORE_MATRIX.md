@@ -49,7 +49,7 @@ La integración actual incorpora el instalador, el puente JNI y un cargador nati
 - ABI incluida en esta primera fase: `arm64-v8a`.
 - Fuente de los paquetes: `https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/`.
 - Los ZIP se descargan a petición, se extrae la biblioteca `.so` y se guarda en `files/cores`.
-- El frontend JNI carga la biblioteca con `dlopen`, inicializa la API Libretro y proporciona callbacks básicos de vídeo, audio, input y directorios.
+- El frontend JNI carga la biblioteca con `dlopen`, inicializa la API Libretro, recoge frames de vídeo y ofrece callbacks provisionales/silenciosos de audio e input, además de directorios.
 - El cargador admite juegos que requieren ruta completa y juegos que se pasan en memoria.
 - No se incluyen ROMs, BIOS ni firmware. El usuario debe aportar los archivos que tenga derecho a utilizar.
 - MAME Current y HBMAME ocupan bastante más que los cores clásicos y requieren conjuntos de ROM compatibles con su versión.
