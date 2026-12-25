@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "app": "RetroEmu",
+  "notice": "Este catálogo describe integraciones objetivo; no significa que los binarios nativos estén incluidos o que cada core funcione ya en Android.",
+  "groups": [
+    {
+      "name": "Nintendo",
+      "systems": [
+        {
+          "system": "NES / Famicom",
+          "cores": [
+            "FCEUmm",
+            "Nestopia",
+            "Mesen"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "SNES / Super Famicom",
+          "cores": [
+            "Snes9x",
+            "bsnes",
+            "Mesen-S"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Game Boy",
+          "cores": [
+            "SameBoy",
+            "Gambatte",
+            "TGB Dual"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Game Boy Color",
+          "cores": [
+            "SameBoy",
+            "Gambatte",
+            "TGB Dual"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Game Boy Advance",
+          "cores": [
+            "mGBA",
+            "gpSP",
+            "VBA-M"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Virtual Boy",
+          "cores": [
+            "Beetle VB"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Nintendo 64",
+          "cores": [
+            "Mupen64Plus-Next",
+            "ParaLLEl N64"
+          ],
+          "android": "Por integrar; requiere pruebas GPU"
+        },
+        {
+          "system": "Nintendo DS / DSi",
+          "cores": [
+            "melonDS DS",
+            "DeSmuME"
+          ],
+          "android": "Por integrar; rendimiento y pantallas táctiles por validar"
+        },
+        {
+          "system": "Nintendo 3DS",
+          "cores": [
+            "Azahar",
+            "Citra"
+          ],
+          "android": "Experimental; validar ABI, licencia y rendimiento antes de incluir"
+        },
+        {
+          "system": "GameCube / Wii",
+          "cores": [
+            "Dolphin"
+          ],
+          "android": "Experimental; requiere pruebas específicas en Android"
+        },
+        {
+          "system": "Pokémon Mini",
+          "cores": [
+            "PokeMini"
+          ],
+          "android": "Por integrar"
+        }
+      ]
+    },
+    {
+      "name": "Sony",
+      "systems": [
+        {
+          "system": "PlayStation 2",
+          "cores": [
+            "LRPS2",
+            "PCEE2",
+            "Play!"
+          ],
+          "android": "LRPS2 oficial no disponible para Android/ARM; no se incluirá como compatible Android sin alternativa nativa verificada"
+        }
+      ]
+    },
+    {
+      "name": "Atari",
+      "systems": [
+        {
+          "system": "Atari 2600",
+          "cores": [
+            "Stella",
+            "Stella 2014",
+            "Stella 2023"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Atari 5200",
+          "cores": [
+            "a5200",
+            "Atari800"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Atari 7800",
+          "cores": [
+            "ProSystem"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Atari 8-bit / XEGS",
+          "cores": [
+            "Atari800"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Atari Lynx",
+          "cores": [
+            "Handy",
+            "Beetle Lynx",
+            "Gearlynx"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Atari ST / STE / TT / Falcon",
+          "cores": [
+            "Hatari",
+            "hatariB"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Atari Jaguar",
+          "cores": [
+            "Virtual Jaguar"
+          ],
+          "android": "Experimental; validar disponibilidad y rendimiento ARM"
+        }
+      ]
+    },
+    {
+      "name": "Arcade",
+      "systems": [
+        {
+          "system": "Arcade multi-sistema",
+          "cores": [
+            "MAME (Current)"
+          ],
+          "android": "Por integrar; alta exigencia y compatibilidad dependiente de versión de ROM set"
+        },
+        {
+          "system": "Arcade clásico",
+          "cores": [
+            "MAME 2003-Plus",
+            "MAME 2003",
+            "MAME 2010",
+            "MAME 2015",
+            "MAME 2016"
+          ],
+          "android": "Por integrar; cada core requiere su ROM set compatible"
+        },
+        {
+          "system": "Arcade 2D / Neo Geo / CPS",
+          "cores": [
+            "FinalBurn Neo"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Laserdisc arcade",
+          "cores": [
+            "Daphne",
+            "DirkSimple"
+          ],
+          "android": "Por integrar; requiere medios adicionales compatibles"
+        },
+        {
+          "system": "Arcade pre-CPU / Pong",
+          "cores": [
+            "DICE"
+          ],
+          "android": "Por integrar"
+        },
+        {
+          "system": "Homebrew arcade",
+          "cores": [
+            "HBMAME"
+          ],
+          "android": "Por integrar"
+        }
+      ]
+    }
+  ]
+}
