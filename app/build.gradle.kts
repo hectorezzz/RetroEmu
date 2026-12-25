@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.retroemu"
     compileSdk = 35
+    ndkVersion = "27.0.12077973"
 
     defaultConfig {
         applicationId = "com.retroemu"
@@ -17,6 +18,17 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    externalNativeBuild {
+        cmake { path = file("src/main/cpp/CMakeLists.txt") }
+    }
+
+    defaultConfig {
+        ndk { abiFilters += listOf("arm64-v8a") }
+        externalNativeBuild {
+            cmake { cppFlags += listOf("-std=c++17") }
+        }
+    }
 }
 
 dependencies {
