@@ -160,5 +160,83 @@
     "name": "PokeMini",
     "system": "Pokémon Mini",
     "file": "pokemini_libretro_android.so.zip"
+  },
+  {
+    "id": "sameboy",
+    "name": "SameBoy",
+    "system": "Game Boy / Color",
+    "file": "sameboy_libretro_android.so.zip"
+  },
+  {
+    "id": "tgbdual",
+    "name": "TGB Dual",
+    "system": "Game Boy / Color",
+    "file": "tgbdual_libretro_android.so.zip"
+  },
+  {
+    "id": "gpsp",
+    "name": "gpSP",
+    "system": "Game Boy Advance",
+    "file": "gpsp_libretro_android.so.zip"
+  },
+  {
+    "id": "vbam",
+    "name": "VBA-M",
+    "system": "Game Boy Advance",
+    "file": "vbam_libretro_android.so.zip"
+  },
+  {
+    "id": "mednafen_vb",
+    "name": "Beetle VB",
+    "system": "Virtual Boy",
+    "file": "mednafen_vb_libretro_android.so.zip"
+  },
+  {
+    "id": "pcee2",
+    "name": "PCEE2",
+    "system": "PlayStation 2 (experimental)",
+    "file": "pcee2_libretro_android.so.zip"
+  },
+  {
+    "id": "stella2014",
+    "name": "Stella 2014",
+    "system": "Atari 2600",
+    "file": "stella2014_libretro_android.so.zip"
+  },
+  {
+    "id": "stella2023",
+    "name": "Stella 2023",
+    "system": "Atari 2600",
+    "file": "stella2023_libretro_android.so.zip"
+  },
+  {
+    "id": "hatarib",
+    "name": "hatariB",
+    "system": "Atari ST family",
+    "file": "hatarib_libretro_android.so.zip"
+  },
+  {
+    "id": "mame",
+    "name": "MAME Current",
+    "system": "Arcade (gran tamaño)",
+    "file": "mame_libretro_android.so.zip"
+  },
+  {
+    "id": "mame2010",
+    "name": "MAME 2010",
+    "system": "Arcade (ROM set antiguo)",
+    "file": "mame2010_libretro_android.so.zip"
+  },
+  {
+    "id": "mame2015",
+    "name": "MAME 2015",
+    "system": "Arcade (ROM set antiguo)",
+    "file": "mame2015_libretro_android.so.zip"
+  },
+  {
+    "id": "mame2016",
+    "name": "MAME 2016",
+    "system": "Arcade (ROM set antiguo)",
+    "file": "mame2016_libretro_android.so.zip"
   }
 ]
