@@ -1,17 +1,17 @@
 package com.retroemu.core
 
-/**
- * Punto de entrada JNI previsto para el frontend Libretro.
- * La carga nativa se habilitará al incorporar y compilar los cores .so.
- */
+/** JNI frontend para cargar bibliotecas Libretro descargadas para Android/ARM64. */
 class LibretroBridge {
     external fun nativeCreate(): Long
     external fun nativeLoadCore(session: Long, corePath: String): Boolean
     external fun nativeLoadGame(session: Long, contentPath: String): Boolean
     external fun nativeRunFrame(session: Long)
+    external fun nativeGetFrame(session: Long): IntArray?
+    external fun nativeGetFrameSize(session: Long): IntArray
     external fun nativeDestroy(session: Long)
 
     companion object {
-        const val FRONTEND_VERSION = "0.1.0"
+        const val FRONTEND_VERSION = "0.2.0"
+        init { System.loadLibrary("retroemu_libretro") }
     }
 }
