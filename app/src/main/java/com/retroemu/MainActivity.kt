@@ -123,9 +123,14 @@ class MainActivity : ComponentActivity() {
                                         modifier = Modifier.fillMaxWidth().clickable {
                                             lifecycleScope.launch {
                                                 importing = true
-                                                try { RetroArchLauncher.launch(this@MainActivity, game) }
-                                                catch (e: Exception) { message = e.localizedMessage ?: "No se pudo iniciar el juego" }
-                                                finally { importing = false }
+                                                try {
+                                                    startActivity(android.content.Intent(this@MainActivity, EmulatorActivity::class.java).apply {
+                                                        putExtra("game_path", game.path)
+                                                        putExtra("game_system", game.system)
+                                                    })
+                                                } catch (e: Exception) {
+                                                    message = e.localizedMessage ?: "No se pudo iniciar el juego"
+                                                } finally { importing = false }
                                             }
                                         }) {
                                         Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
