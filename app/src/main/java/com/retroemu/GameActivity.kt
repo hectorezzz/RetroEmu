@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.coroutines.coroutineContext
@@ -185,11 +186,15 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
 
 @Composable
 private fun PadButton(label: String, id: Int, bridge: com.retroemu.core.LibretroBridge, session: Long) {
+    val scope = rememberCoroutineScope()
     Button(
         onClick = {
             if (session != 0L) {
                 bridge.nativeSetButton(session, id, true)
-                // El botón se libera en el siguiente pulso de UI para evitar quedarse pulsado.
+                scope.launch {
+                    delay(120)
+                    if (session != 0L) bridge.nativeSetButton(session, id, false)
+                }
             }
         },
         modifier = Modifier.padding(3.dp).sizeIn(minWidth = 44.dp, minHeight = 40.dp),
