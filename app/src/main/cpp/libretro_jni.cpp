@@ -8,6 +8,7 @@
 #include <cstring>
 #include <sys/stat.h>
 #include <fstream>
+#include <array>
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "RetroEmuCore", __VA_ARGS__)
 using EnvFn = bool(*)(unsigned, void*);
@@ -35,6 +36,7 @@ struct Session {
 static std::mutex gMutex;
 static Session* gSession = nullptr;
 static std::string gSystemDir, gSaveDir, gAssetsDir;
+static std::array<bool, 16> gButtons{};
 static bool environment(unsigned cmd, void* data) {
     switch (cmd) {
         case 3:
@@ -83,7 +85,7 @@ static void video(const void* data, unsigned w, unsigned h, size_t pitch) {
 static void audio(int16_t, int16_t) {}
 static size_t audioBatch(const int16_t*, size_t frames) { return frames; }
 static void inputPoll() {}
-static int16_t inputState(unsigned, unsigned, unsigned, unsigned) { return 0; }
+static int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) {\n    if (port != 0 || device != 1 || index != 0 || id >= gButtons.size()) return 0;\n    return gButtons[id] ? 1 : 0;\n}
 
 template<typename T> static T sym(void* h, const char* n) { return reinterpret_cast<T>(dlsym(h,n)); }
 
@@ -158,6 +160,12 @@ extern "C" JNIEXPORT jintArray JNICALL
 Java_com_retroemu_core_LibretroBridge_nativeGetFrameSize(JNIEnv* env, jobject, jlong handle) {
     auto* s=reinterpret_cast<Session*>(handle); jint values[2]={s?(jint)s->width:0,s?(jint)s->height:0};
     jintArray result=env->NewIntArray(2); env->SetIntArrayRegion(result,0,2,values); return result;
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_retroemu_core_LibretroBridge_nativeSetButton(JNIEnv*, jobject, jlong handle, jint button, jboolean pressed) {
+    if (handle && button >= 0 && button < static_cast<jint>(gButtons.size())) {
+        gButtons[static_cast<size_t>(button)] = pressed == JNI_TRUE;
+    }
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_retroemu_core_LibretroBridge_nativeDestroy(JNIEnv*, jobject, jlong handle) {
