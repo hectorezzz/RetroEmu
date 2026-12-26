@@ -7,7 +7,7 @@
     "armeabi-v7a"
   ],
   "libretro_buildbot": "https://buildbot.libretro.com/nightly/android/latest/{abi}/",
-  "core_archive_pattern": "{core}_libretro.so.zip",
+  "core_archive_pattern": "{core}_libretro_android.so.zip",
   "core_info_source": "https://buildbot.libretro.com/assets/frontend/info.zip",
   "install_rules": {
     "download_to_temporary_file": true,
@@ -26,13 +26,13 @@
           "id": "fceumm",
           "name": "FCEUmm",
           "kind": "libretro",
-          "archive": "fceumm_libretro.so.zip"
+          "archive": "fceumm_libretro_android.so.zip"
         },
         {
           "id": "nestopia",
           "name": "Nestopia UE",
           "kind": "libretro",
-          "archive": "nestopia_libretro.so.zip"
+          "archive": "nestopia_libretro_android.so.zip"
         }
       ]
     },
@@ -45,7 +45,7 @@
           "id": "snes9x",
           "name": "Snes9x",
           "kind": "libretro",
-          "archive": "snes9x_libretro.so.zip"
+          "archive": "snes9x_libretro_android.so.zip"
         }
       ]
     },
@@ -58,13 +58,13 @@
           "id": "sameboy",
           "name": "SameBoy",
           "kind": "libretro",
-          "archive": "sameboy_libretro.so.zip"
+          "archive": "sameboy_libretro_android.so.zip"
         },
         {
           "id": "gambatte",
           "name": "Gambatte",
           "kind": "libretro",
-          "archive": "gambatte_libretro.so.zip"
+          "archive": "gambatte_libretro_android.so.zip"
         }
       ]
     },
@@ -77,7 +77,7 @@
           "id": "mgba",
           "name": "mGBA",
           "kind": "libretro",
-          "archive": "mgba_libretro.so.zip"
+          "archive": "mgba_libretro_android.so.zip"
         }
       ]
     },
@@ -90,7 +90,7 @@
           "id": "mupen64plus-next",
           "name": "Mupen64Plus-Next",
           "kind": "libretro",
-          "archive": "mupen64plus_next_libretro.so.zip"
+          "archive": "mupen64plus_next_gles3_libretro_android.so.zip"
         }
       ]
     },
@@ -103,7 +103,7 @@
           "id": "melonds",
           "name": "melonDS",
           "kind": "libretro",
-          "archive": "melonds_libretro.so.zip"
+          "archive": "melonds_libretro_android.so.zip"
         }
       ]
     },
@@ -130,7 +130,7 @@
           "id": "dolphin",
           "name": "Dolphin",
           "kind": "libretro",
-          "archive": "dolphin_libretro.so.zip",
+          "archive": "dolphin_libretro_android.so.zip",
           "fallback": "Standalone Android engine"
         }
       ]
@@ -144,13 +144,13 @@
           "id": "swanstation",
           "name": "SwanStation",
           "kind": "libretro",
-          "archive": "swanstation_libretro.so.zip"
+          "archive": "swanstation_libretro_android.so.zip"
         },
         {
           "id": "pcsx-rearmed",
           "name": "PCSX ReARMed",
           "kind": "libretro",
-          "archive": "pcsx_rearmed_libretro.so.zip"
+          "archive": "pcsx_rearmed_libretro_android.so.zip"
         }
       ]
     },
@@ -163,7 +163,7 @@
           "id": "armsx2",
           "name": "ARMSX2",
           "kind": "libretro",
-          "archive": "armsx2_libretro.so.zip",
+          "archive": "armsx2_libretro_android.so.zip",
           "fallback": "Standalone Android engine"
         }
       ]
@@ -177,7 +177,7 @@
           "id": "stella",
           "name": "Stella",
           "kind": "libretro",
-          "archive": "stella_libretro.so.zip"
+          "archive": "stella_libretro_android.so.zip"
         }
       ]
     },
@@ -190,7 +190,7 @@
           "id": "atari800",
           "name": "Atari800",
           "kind": "libretro",
-          "archive": "atari800_libretro.so.zip"
+          "archive": "atari800_libretro_android.so.zip"
         }
       ]
     },
@@ -203,7 +203,7 @@
           "id": "prosystem",
           "name": "ProSystem",
           "kind": "libretro",
-          "archive": "prosystem_libretro.so.zip"
+          "archive": "prosystem_libretro_android.so.zip"
         }
       ]
     },
@@ -216,7 +216,7 @@
           "id": "handy",
           "name": "Handy",
           "kind": "libretro",
-          "archive": "handy_libretro.so.zip"
+          "archive": "handy_libretro_android.so.zip"
         }
       ]
     },
@@ -229,7 +229,7 @@
           "id": "virtual-jaguar",
           "name": "Virtual Jaguar",
           "kind": "libretro",
-          "archive": "virtualjaguar_libretro.so.zip"
+          "archive": "virtualjaguar_libretro_android.so.zip"
         }
       ]
     },
@@ -242,7 +242,7 @@
           "id": "hatari",
           "name": "Hatari",
           "kind": "libretro",
-          "archive": "hatari_libretro.so.zip"
+          "archive": "hatari_libretro_android.so.zip"
         }
       ]
     },
@@ -255,16 +255,16 @@
           "id": "mame",
           "name": "MAME",
           "kind": "libretro",
-          "archive": "mame_libretro.so.zip"
+          "archive": "mame_libretro_android.so.zip"
         },
         {
           "id": "fbneo",
           "name": "FinalBurn Neo",
           "kind": "libretro",
-          "archive": "fbneo_libretro.so.zip"
+          "archive": "fbneo_libretro_android.so.zip"
         }
       ]
     }
   ],
-  "implementation_note": "La presencia de una entrada no confirma que exista un binario Android para cada ABI en el Buildbot. El instalador debe consultar el índice remoto y validar descarga, arquitectura y carga JNI antes de marcar un motor como disponible."
+  "implementation_note": "Catalogo validado contra el indice Android arm64-v8a del Buildbot el 2026-12-26. El instalador debe consultar el indice de la ABI del dispositivo antes de ofrecer cada descarga; no asumir que todos los motores existen para todas las ABI. Descargar ZIP, verificar integridad, extraer la biblioteca .so y probar su carga JNI antes de marcarla como instalada."
 }
