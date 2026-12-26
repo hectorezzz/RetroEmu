@@ -36,15 +36,19 @@ class MainActivity : ComponentActivity() {
 private fun RetroEmuApp() {
     var page by remember { mutableStateOf("Inicio") }
     var uiMode by remember { mutableStateOf("XMB") }
-    var selectedTheme by remember { mutableStateOf(RetroEmuThemes.carbon) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val themePrefs = remember { context.getSharedPreferences("retroemu_ui", android.content.Context.MODE_PRIVATE) }
+    var selectedTheme by remember {
+        mutableStateOf(RetroEmuThemes.byId(themePrefs.getString("theme_id", "carbon") ?: "carbon"))
+    }
     MaterialTheme(colorScheme = darkColorScheme(
         primary = selectedTheme.accent, background = selectedTheme.background, surface = selectedTheme.panel,
         onBackground = Color.White, onSurface = Color.White
     )) {
-        Row(Modifier.fillMaxSize().background(Bg)) {
-            NavigationRail(containerColor = Color(0xFF0D1120)) {
+        Row(Modifier.fillMaxSize().background(selectedTheme.background)) {
+            NavigationRail(containerColor = selectedTheme.panel) {
                 Spacer(Modifier.height(12.dp))
-                Text("RE", color = Accent, fontSize = 21.sp, fontWeight = FontWeight.Black,
+                Text("RE", color = selectedTheme.accent, fontSize = 21.sp, fontWeight = FontWeight.Black,
                     modifier = Modifier.padding(12.dp))
                 listOf("Inicio", "Juegos", "Núcleos", "Mandos", "Temas", "Ajustes").forEach { item ->
                     NavigationRailItem(
@@ -59,20 +63,20 @@ private fun RetroEmuApp() {
                                 "Ajustes" -> Icons.Default.Settings
                                 else -> Icons.Default.Home
                             }
-                            Icon(icon, contentDescription = item)
+                            Icon(icon, contentDescription = item, tint = selectedTheme.accent)
                         },
                         label = { Text(item, fontSize = 10.sp) }
                     )
                 }
             }
-            Column(Modifier.fillMaxSize().padding(20.dp)) {
+            Column(Modifier.fillMaxSize().background(selectedTheme.background).padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("RETROEMU", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                        Text("Tu centro de emulación", color = Muted, fontSize = 12.sp)
+                        Text("Tu centro de emulación", color = selectedTheme.secondary, fontSize = 12.sp)
                     }
                     TextButton(onClick = { uiMode = if (uiMode == "XMB") "Moderno" else "XMB" }) {
-                        Icon(Icons.Default.SwapHoriz, null, tint = Accent)
+                        Icon(Icons.Default.SwapHoriz, null, tint = selectedTheme.accent)
                         Spacer(Modifier.width(4.dp))
                         Text(uiMode)
                     }
@@ -82,7 +86,10 @@ private fun RetroEmuApp() {
                     "Inicio" -> EmulationStationHome(selectedTheme, onOpenGames = { page = "Juegos" }, onOpenCores = { page = "Núcleos" }, onOpenThemes = { page = "Temas" })
                     "Juegos" -> GameScreen()
                     "Núcleos" -> CoreScreen()
-                    "Temas" -> ThemeScreen(selectedTheme) { selectedTheme = it }
+                    "Temas" -> ThemeScreen(selectedTheme) { theme ->
+                        selectedTheme = theme
+                        themePrefs.edit().putString("theme_id", theme.id).apply()
+                    }
                     "Mandos" -> InfoScreen("Mandos", "En la siguiente fase añadiremos mandos Bluetooth, gamepads USB y asignación personalizada de botones.")
                     else -> InfoScreen("Ajustes", "Preferencias de vídeo, audio, interfaz, rutas de juegos e idioma.")
                 }
