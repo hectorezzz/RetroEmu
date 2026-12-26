@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -96,8 +100,14 @@ class MainActivity : ComponentActivity() {
                                         Surface(color = Color(0xFF1B1E27), shape = RoundedCornerShape(16.dp),
                                             modifier = Modifier.fillMaxWidth().clickable { selected = system }) {
                                             Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                                                Text(system, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                                Text("$count juegos", color = Color(0xFFB6F36A))
+                                                SystemArtwork(system)
+                                                Spacer(Modifier.width(14.dp))
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(system, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                                    Spacer(Modifier.height(4.dp))
+                                                    Text("$count juegos", color = Color(0xFF9A9DA8), style = MaterialTheme.typography.bodySmall)
+                                                }
+                                                Text("›", color = Color(0xFFB6F36A), style = MaterialTheme.typography.headlineMedium)
                                             }
                                         }
                                     }
@@ -138,5 +148,47 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun SystemArtwork(system: String) {
+    val palette = when (system) {
+        "NES" -> listOf(Color(0xFFDC5555), Color(0xFF343945))
+        "SNES" -> listOf(Color(0xFF8A78D6), Color(0xFF38334F))
+        "Game Boy" -> listOf(Color(0xFF9DBB58), Color(0xFF34452D))
+        "Game Boy Color" -> listOf(Color(0xFF48B8A7), Color(0xFF234A50))
+        "Game Boy Advance" -> listOf(Color(0xFFB46BE0), Color(0xFF453052))
+        "Nintendo 64" -> listOf(Color(0xFF4E9BE8), Color(0xFF263B59))
+        "Nintendo DS" -> listOf(Color(0xFF67B8D9), Color(0xFF294958))
+        "Nintendo 3DS" -> listOf(Color(0xFFE46B8A), Color(0xFF563344))
+        "Nintendo GameCube / Wii" -> listOf(Color(0xFF8874E8), Color(0xFF373052))
+        "PlayStation" -> listOf(Color(0xFF6E9BEA), Color(0xFF293A60))
+        "PlayStation 2" -> listOf(Color(0xFF6C82B8), Color(0xFF252F4B))
+        "Atari 2600" -> listOf(Color(0xFFDBA34D), Color(0xFF51402A))
+        "Atari Lynx" -> listOf(Color(0xFF69B68C), Color(0xFF294B3A))
+        else -> listOf(Color(0xFFD58A50), Color(0xFF4D3529))
+    }
+    Canvas(Modifier.size(76.dp)) {
+        val w = size.width
+        val h = size.height
+        drawRoundRect(palette[1], size = Size(w, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()))
+        drawCircle(palette[0].copy(alpha = .18f), radius = w * .42f, center = Offset(w * .5f, h * .5f))
+        val handheld = system.contains("Boy") || system.contains("DS") || system.contains("Lynx") || system.contains("3DS")
+        if (handheld) {
+            drawRoundRect(palette[0], topLeft = Offset(w * .28f, h * .12f), size = Size(w * .44f, h * .76f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()))
+            drawRoundRect(Color(0xFF18202A), topLeft = Offset(w * .34f, h * .22f), size = Size(w * .32f, h * .28f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()))
+            drawCircle(Color(0xFF20252E), radius = w * .045f, center = Offset(w * .43f, h * .67f))
+            drawCircle(Color(0xFF20252E), radius = w * .045f, center = Offset(w * .57f, h * .67f))
+        } else {
+            drawRoundRect(palette[0], topLeft = Offset(w * .16f, h * .3f), size = Size(w * .68f, h * .4f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
+            drawCircle(Color(0xFF20252E), radius = w * .085f, center = Offset(w * .34f, h * .5f))
+            drawLine(Color.White.copy(alpha = .8f), Offset(w * .34f, h * .41f), Offset(w * .34f, h * .59f), strokeWidth = 2.dp.toPx())
+            drawLine(Color.White.copy(alpha = .8f), Offset(w * .25f, h * .5f), Offset(w * .43f, h * .5f), strokeWidth = 2.dp.toPx())
+            drawCircle(Color(0xFF20252E), radius = w * .055f, center = Offset(w * .66f, h * .45f))
+            drawCircle(Color(0xFF20252E), radius = w * .055f, center = Offset(w * .74f, h * .55f))
+        }
+        drawRoundRect(Color.White.copy(alpha = .13f), size = Size(w, h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()), style = Stroke(width = 1.dp.toPx()))
     }
 }
