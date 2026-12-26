@@ -8,6 +8,7 @@
 #include <cstring>
 #include <sys/stat.h>
 #include <fstream>
+#include <array>
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "RetroEmuCore", __VA_ARGS__)
 using EnvFn = bool(*)(unsigned, void*);
@@ -35,6 +36,7 @@ struct Session {
 static std::mutex gMutex;
 static Session* gSession = nullptr;
 static std::string gSystemDir, gSaveDir, gAssetsDir;
+static std::array<bool, 16> gButtons{};
 static bool environment(unsigned cmd, void* data) {
     switch (cmd) {
         case 3:
@@ -65,7 +67,12 @@ static void video(const void* data, unsigned w, unsigned h, size_t pitch) {
     const auto* src=(const uint8_t*)data;
     for (unsigned y=0;y<h;y++) {
         if (gSession->pixelFormat == 1) {
-            std::memcpy(gSession->pixels.data()+y*w, src+y*pitch, w*4);
+            // Libretro XRGB8888 no garantiza alpha. Android Bitmap ARGB_8888
+            // interpreta alpha=0 como totalmente transparente: fuerza alpha opaco.
+            const auto* row = reinterpret_cast<const uint32_t*>(src + y * pitch);
+            for (unsigned x = 0; x < w; ++x) {
+                gSession->pixels[(size_t)y * w + x] = row[x] | 0xff000000u;
+            }
         } else {
             const auto* row=reinterpret_cast<const uint16_t*>(src+y*pitch);
             for (unsigned x=0;x<w;x++) {
@@ -83,7 +90,10 @@ static void video(const void* data, unsigned w, unsigned h, size_t pitch) {
 static void audio(int16_t, int16_t) {}
 static size_t audioBatch(const int16_t*, size_t frames) { return frames; }
 static void inputPoll() {}
-static int16_t inputState(unsigned, unsigned, unsigned, unsigned) { return 0; }
+static int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) {
+    if (port != 0 || device != 1 || index != 0 || id >= gButtons.size()) return 0;
+    return gButtons[id] ? 1 : 0;
+}
 
 template<typename T> static T sym(void* h, const char* n) { return reinterpret_cast<T>(dlsym(h,n)); }
 
@@ -116,7 +126,12 @@ Java_com_retroemu_core_LibretroBridge_nativeLoadCore(JNIEnv* env, jobject, jlong
     s->set_audio_batch=sym<decltype(s->set_audio_batch)>(s->library,"retro_set_audio_sample_batch");
     s->set_input_poll=sym<decltype(s->set_input_poll)>(s->library,"retro_set_input_poll");
     s->set_input_state=sym<decltype(s->set_input_state)>(s->library,"retro_set_input_state");
-    if (!s->init || !s->load_game || !s->get_system_info || !s->run || !s->set_env || !s->set_video) return JNI_FALSE;
+    if (!s->init || !s->deinit || !s->load_game || !s->get_system_info || !s->run ||
+        !s->set_env || !s->set_video || !s->load_game_unload) {
+        LOGE("El núcleo no exporta todos los símbolos Libretro obligatorios");
+        dlclose(s->library); s->library=nullptr;
+        return JNI_FALSE;
+    }
     { std::lock_guard<std::mutex> lock(gMutex); gSession=s; }
     s->set_env(environment); s->set_video(video);
     if (s->set_audio) s->set_audio(audio);
@@ -137,6 +152,7 @@ Java_com_retroemu_core_LibretroBridge_nativeLoadGame(JNIEnv* env, jobject, jlong
         if (!input) { env->ReleaseStringUTFChars(path,p); return JNI_FALSE; }
         content.assign(std::istreambuf_iterator<char>(input),std::istreambuf_iterator<char>());
         data=content.data(); size=content.size();
+        if (content.empty()) { env->ReleaseStringUTFChars(path,p); return JNI_FALSE; }
     }
     GameInfo info{p,data,size,nullptr}; bool ok=s->load_game(&info);
     env->ReleaseStringUTFChars(path,p); s->game=ok; return ok?JNI_TRUE:JNI_FALSE;
@@ -160,10 +176,17 @@ Java_com_retroemu_core_LibretroBridge_nativeGetFrameSize(JNIEnv* env, jobject, j
     jintArray result=env->NewIntArray(2); env->SetIntArrayRegion(result,0,2,values); return result;
 }
 extern "C" JNIEXPORT void JNICALL
+Java_com_retroemu_core_LibretroBridge_nativeSetButton(JNIEnv*, jobject, jlong handle, jint button, jboolean pressed) {
+    if (handle && button >= 0 && button < static_cast<jint>(gButtons.size())) {
+        gButtons[static_cast<size_t>(button)] = pressed == JNI_TRUE;
+    }
+}
+extern "C" JNIEXPORT void JNICALL
 Java_com_retroemu_core_LibretroBridge_nativeDestroy(JNIEnv*, jobject, jlong handle) {
     auto* s=reinterpret_cast<Session*>(handle); if (!s) return;
-    if (s->game && s->load_game_unload) s->load_game_unload();
-    if (s->deinit) s->deinit(); if (s->library) dlclose(s->library);
     { std::lock_guard<std::mutex> lock(gMutex); if (gSession==s) gSession=nullptr; }
+    if (s->game && s->load_game_unload) s->load_game_unload();
+    if (s->deinit) s->deinit();
+    if (s->library) dlclose(s->library);
     delete s;
 }
