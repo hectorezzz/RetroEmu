@@ -7,17 +7,19 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 object RetroArchLauncher {
     private val packages = listOf("com.retroarch.aarch64", "com.retroarch", "com.retroarch.ra32")
 
-    fun launch(context: Context, game: Game) {
+    suspend fun launch(context: Context, game: Game) {
         val installed = packages.firstOrNull { pkg ->
             try { context.packageManager.getPackageInfo(pkg, 0); true }
             catch (_: Exception) { false }
         } ?: throw IllegalStateException("Necesitas instalar RetroArch para ejecutar juegos. Instálalo desde Google Play o retroarch.com y vuelve a intentarlo.")
 
-        val rom = copyToSharedDownloads(context, game)
+        val rom = withContext(Dispatchers.IO) { copyToSharedDownloads(context, game) }
         val activityName = "$installed.browser.retroactivity.RetroActivityFuture"
         val intent = Intent(Intent.ACTION_MAIN).apply {
             component = ComponentName(installed, activityName)
