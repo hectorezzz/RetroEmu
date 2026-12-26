@@ -45,7 +45,20 @@ object RetroEmuThemes {
         "neon", "Neon", Color(0xFF0C0718), Color(0xFF211332),
         Color(0xFFFF4FD8), Color(0xFF9D8CFF), "Colores vivos y estética arcade"
     )
-    val all = listOf(carbon, minimal, neon)
+    val gameBoy = RetroEmuTheme(
+        "gameboy", "Game Boy", Color(0xFF18251B), Color(0xFF293D2D),
+        Color(0xFF9BBC0F), Color(0xFFB7C99A), "Verde clásico de las portátiles de 8 bits"
+    )
+    val arcade = RetroEmuTheme(
+        "arcade", "Arcade", Color(0xFF100B08), Color(0xFF2A1912),
+        Color(0xFFFF9D00), Color(0xFFD8B98A), "Inspirado en las recreativas clásicas"
+    )
+    val vaporwave = RetroEmuTheme(
+        "vaporwave", "Vaporwave", Color(0xFF100D2B), Color(0xFF21194A),
+        Color(0xFF42E8E0), Color(0xFFFF83D5), "Neón retro con tonos cyan y magenta"
+    )
+    val all = listOf(carbon, minimal, neon, gameBoy, arcade, vaporwave)
+    fun byId(id: String): RetroEmuTheme = all.firstOrNull { it.id == id } ?: carbon
 }
 
 private data class ConsoleSystem(
@@ -224,6 +237,6 @@ fun ThemeScreen(selectedTheme: RetroEmuTheme, onThemeChange: (RetroEmuTheme) -> 
                 }
             }
         }
-        Text("La importación de paquetes externos de temas XML se añadirá en una siguiente fase; por ahora estos tres perfiles están integrados.", color = selectedTheme.secondary, fontSize = 10.sp)
+        Text("Seis temas integrados y seleccionables. Los paquetes XML externos de EmulationStation todavía no son compatibles con este frontend Compose.", color = selectedTheme.secondary, fontSize = 10.sp)
     }
 }
