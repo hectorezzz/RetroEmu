@@ -76,7 +76,7 @@ fun EsLibraryScreen() {
         try {
             val result = withContext(Dispatchers.IO) {
                 val root = DocumentFile.fromTreeUri(context, android.net.Uri.parse(saved))
-                    ?: error("No se puede abrir la carpeta seleccionada")
+                    ?: throw IllegalStateException("No se puede abrir la carpeta seleccionada")
                 val found = mutableListOf<LibraryRom>()
                 root.listFiles().filter { it.isDirectory }.forEach { systemDir ->
                     val systemName = systemDir.name ?: "Otros"
@@ -100,7 +100,7 @@ fun EsLibraryScreen() {
             }
             roms = result
             systems = result.map { it.system }.distinct()
-            if (selectedSystem !in systems) selectedSystem = systems.firstOrNull()
+            if (selectedSystem == null || selectedSystem !in systems) selectedSystem = systems.firstOrNull()
         } catch (e: Exception) {
             error = e.message ?: "No se pudo leer la biblioteca"
         } finally {
