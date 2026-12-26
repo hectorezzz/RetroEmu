@@ -135,16 +135,65 @@ private fun Tile(title: String, subtitle: String, icon: androidx.compose.ui.grap
 
 @Composable
 private fun GameScreen() {
-    Text("BIBLIOTECA", color = Accent, fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(10.dp))
-    Text("Todavía no hay juegos añadidos.", color = Muted)
-    Spacer(Modifier.height(12.dp))
-    Button(onClick = { }) {
-        Icon(Icons.Default.FolderOpen, null)
-        Spacer(Modifier.width(8.dp))
-        Text("Seleccionar carpeta de juegos")
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val installer = remember { com.retroemu.core.CoreInstaller(context) }
+    var cores by remember { mutableStateOf(emptyList<com.retroemu.core.CoreEntry>()) }
+    var selectedCore by remember { mutableStateOf("") }
+    var menuOpen by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Elige un núcleo instalado y después selecciona un archivo de juego.") }
+
+    LaunchedEffect(Unit) {
+        cores = installer.catalog().filter { installer.installed(it) }
+        if (selectedCore.isBlank()) selectedCore = cores.firstOrNull()?.id.orEmpty()
     }
-    Text("La biblioteca utilizará únicamente archivos a los que concedas acceso. No se incluyen ROMs ni BIOS.",
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null && selectedCore.isNotBlank()) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) { }
+            val intent = android.content.Intent(context, com.retroemu.GameActivity::class.java).apply {
+                putExtra("core_id", selectedCore)
+                putExtra("game_uri", uri.toString())
+            }
+            context.startActivity(intent)
+        }
+    }
+
+    Text("EJECUTAR JUEGO", color = Accent, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(12.dp))
+    if (cores.isEmpty()) {
+        Text("No hay núcleos instalados. Entra en Núcleos, instala uno compatible con tu juego y vuelve aquí.",
+            color = Muted)
+    } else {
+        Text("NÚCLEO", color = Muted, fontSize = 11.sp)
+        Box {
+            OutlinedButton(onClick = { menuOpen = true }) {
+                Text(cores.firstOrNull { it.id == selectedCore }?.let { "${it.name} · ${it.system}" } ?: "Seleccionar núcleo")
+                Icon(Icons.Default.ArrowDropDown, null)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                cores.forEach { core ->
+                    DropdownMenuItem(
+                        text = { Text("${core.name} — ${core.system}") },
+                        onClick = { selectedCore = core.id; menuOpen = false }
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = { picker.launch(arrayOf("*/*")) }) {
+            Icon(Icons.Default.FolderOpen, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Seleccionar ROM y jugar")
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Text(status, color = Muted, fontSize = 12.sp)
+    Text("Selecciona únicamente juegos y archivos BIOS que tengas derecho a utilizar. La compatibilidad depende del núcleo y del formato de ROM.",
         color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
 }
 
