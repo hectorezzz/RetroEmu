@@ -74,12 +74,12 @@ private data class ConsoleSystem(
 private val consoleSystems = listOf(
     ConsoleSystem("Nintendo Entertainment System", "NES", "8-bit", Color(0xFFE45B55), "https://commons.wikimedia.org/wiki/Special:FilePath/NES-Console-Set.jpg?width=1000"),
     ConsoleSystem("Super Nintendo", "SNES", "16-bit", Color(0xFF9B83E8), "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-Super-NES-Console-FL.jpg?width=1000"),
-    ConsoleSystem("Game Boy", "GB", "Handheld", Color(0xFF8DBB75), "https://commons.wikimedia.org/wiki/Special:FilePath/Game-Boy-FL.jpg?width=1000"),
-    ConsoleSystem("Game Boy Advance", "GBA", "Handheld", Color(0xFF6D8EE8), "https://commons.wikimedia.org/wiki/Special:FilePath/Game_Boy_Advance.jpg?width=1000"),
+    ConsoleSystem("Game Boy", "GB", "Handheld", Color(0xFF8DBB75), "https://commons.wikimedia.org/wiki/Special:FilePath/Game-Boy-Original.jpg?width=1000"),
+    ConsoleSystem("Game Boy Advance", "GBA", "Handheld", Color(0xFF6D8EE8), "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-Game-Boy-Advance-Milky-Blue-FL.jpg?width=1000"),
     ConsoleSystem("Nintendo 64", "N64", "3D", Color(0xFFE9A34B), "https://commons.wikimedia.org/wiki/Special:FilePath/N64-Console-Set.jpg?width=1000"),
     ConsoleSystem("PlayStation", "PS1", "32-bit", Color(0xFF6D9ED8), "https://commons.wikimedia.org/wiki/Special:FilePath/PlayStation-Console-Set.jpg?width=1000"),
     ConsoleSystem("Arcade", "ARCADE", "MAME", Color(0xFFE66FA3), "https://commons.wikimedia.org/wiki/Special:FilePath/Arcade_machine.jpg?width=1000"),
-    ConsoleSystem("Sega Mega Drive", "MD", "16-bit", Color(0xFF65B9B1), "https://commons.wikimedia.org/wiki/Special:FilePath/Sega-Genesis-Console-Set.jpg?width=1000")
+    ConsoleSystem("Sega Mega Drive", "MD", "16-bit", Color(0xFF65B9B1), "https://commons.wikimedia.org/wiki/Special:FilePath/Sega-Genesis-Mod1-Set.jpg?width=1000")
 )
 
 @Composable
