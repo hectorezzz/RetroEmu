@@ -35,32 +35,26 @@ data class RetroEmuTheme(
 )
 
 object RetroEmuThemes {
+    // R36S / ArkOS theme-inspired presets. These are native Compose adaptations,
+    // not redistributed copies of the original third-party theme packages.
+    val epicAeolus = RetroEmuTheme(
+        "epicaeolus", "EpicAeolus", Color(0xFF08090D), Color(0xFF191B22),
+        Color(0xFFB88A42), Color(0xFFB7B7BD), "Estética oscura R36S con arte a pantalla completa"
+    )
+    val artBook = RetroEmuTheme(
+        "artbook", "Art Book Next", Color(0xFF101317), Color(0xFF202830),
+        Color(0xFF65B9D2), Color(0xFFB6C5CE), "Galería editorial con carátulas y fichas"
+    )
+    val alekfull = RetroEmuTheme(
+        "alekfull", "Alekfull-SOLO", Color(0xFF11101A), Color(0xFF242033),
+        Color(0xFFE6A04B), Color(0xFFC1B6D8), "Diseño simétrico y colorido para sistemas y juegos"
+    )
     val carbon = RetroEmuTheme(
-        "carbon", "Carbon", Color(0xFF090D14), Color(0xFF171F2B),
-        Color(0xFF00C8B4), Color(0xFF8A9BAD), "Estilo clásico de EmulationStation"
+        "carbon", "ArkOS Carbon", Color(0xFF090D14), Color(0xFF171F2B),
+        Color(0xFF00C8B4), Color(0xFF8A9BAD), "Interfaz sobria inspirada en los temas Carbon de ArkOS"
     )
-    val minimal = RetroEmuTheme(
-        "minimal", "Minimal", Color(0xFF101114), Color(0xFF202329),
-        Color(0xFFE5E7EB), Color(0xFF9CA3AF), "Diseño limpio y discreto"
-    )
-    val neon = RetroEmuTheme(
-        "neon", "Neon", Color(0xFF0C0718), Color(0xFF211332),
-        Color(0xFFFF4FD8), Color(0xFF9D8CFF), "Colores vivos y estética arcade"
-    )
-    val gameBoy = RetroEmuTheme(
-        "gameboy", "Game Boy", Color(0xFF18251B), Color(0xFF293D2D),
-        Color(0xFF9BBC0F), Color(0xFFB7C99A), "Verde clásico de las portátiles de 8 bits"
-    )
-    val arcade = RetroEmuTheme(
-        "arcade", "Arcade", Color(0xFF100B08), Color(0xFF2A1912),
-        Color(0xFFFF9D00), Color(0xFFD8B98A), "Inspirado en las recreativas clásicas"
-    )
-    val vaporwave = RetroEmuTheme(
-        "vaporwave", "Vaporwave", Color(0xFF100D2B), Color(0xFF21194A),
-        Color(0xFF42E8E0), Color(0xFFFF83D5), "Neón retro con tonos cyan y magenta"
-    )
-    val all = listOf(carbon, minimal, neon, gameBoy, arcade, vaporwave)
-    fun byId(id: String): RetroEmuTheme = all.firstOrNull { it.id == id } ?: carbon
+    val all = listOf(epicAeolus, artBook, alekfull, carbon)
+    fun byId(id: String): RetroEmuTheme = all.firstOrNull { it.id == id } ?: epicAeolus
 }
 
 private data class ConsoleSystem(
@@ -223,36 +217,62 @@ private fun QuickAction(
 @Composable
 fun ThemeScreen(selectedTheme: RetroEmuTheme, onThemeChange: (RetroEmuTheme) -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(selectedTheme.background).verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.fillMaxSize().background(selectedTheme.background).verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("TEMAS DE EMULATIONSTATION", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
-        Text("Elige el aspecto de RetroEmu. La estructura de temas se inspira en el sistema visual XML de EmulationStation.", color = selectedTheme.secondary, fontSize = 12.sp)
+        Text("TEMAS R36S / ARKOS", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
+        Text(
+            "Selecciona un estilo inspirado en los temas más conocidos de EmulationStation para R36S. La adaptación Android usa Compose; todavía no interpreta paquetes XML externos.",
+            color = selectedTheme.secondary, fontSize = 11.sp
+        )
         RetroEmuThemes.all.forEach { theme ->
             val active = selectedTheme.id == theme.id
             Surface(
                 modifier = Modifier.fillMaxWidth().clickable { onThemeChange(theme) },
                 color = theme.background,
-                shape = RoundedCornerShape(16.dp),
-                border = androidx.compose.foundation.BorderStroke(if (active) 2.dp else 1.dp, if (active) theme.accent else theme.panel)
+                shape = RoundedCornerShape(15.dp),
+                border = androidx.compose.foundation.BorderStroke(
+                    if (active) 2.dp else 1.dp,
+                    if (active) theme.accent else theme.panel
+                )
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    // Compact theme preview inspired by the selected R36S layout.
+                    Row(Modifier.fillMaxWidth().height(78.dp).clip(RoundedCornerShape(10.dp))
+                        .background(Brush.horizontalGradient(listOf(theme.panel, theme.background))),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f).padding(10.dp)) {
+                            Text("RETROEMU", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                            Text(theme.name.uppercase(), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Black)
+                            Text("SYSTEMS  •  GAMES  •  COLLECTION", color = theme.secondary, fontSize = 7.sp)
+                        }
+                        Column(Modifier.padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            repeat(3) { index ->
+                                Box(Modifier.width((58 - index * 8).dp).height(13.dp).clip(RoundedCornerShape(3.dp))
+                                    .background(if (index == 0) theme.accent else theme.secondary.copy(alpha = .35f)))
+                            }
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(theme.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text(theme.description, color = theme.secondary, fontSize = 11.sp)
+                            Text(theme.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(theme.description, color = theme.secondary, fontSize = 10.sp)
                         }
                         if (active) Icon(Icons.Default.CheckCircle, null, tint = theme.accent)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         listOf(theme.background, theme.panel, theme.accent, theme.secondary).forEach { color ->
-                            Box(Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(7.dp)).background(color))
+                            Box(Modifier.weight(1f).height(7.dp).clip(RoundedCornerShape(4.dp)).background(color))
                         }
                     }
-                    if (active) Text("TEMA ACTIVO", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    if (active) Text("ACTIVO", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
-        Text("Seis temas integrados y seleccionables. Los paquetes XML externos de EmulationStation todavía no son compatibles con este frontend Compose.", color = selectedTheme.secondary, fontSize = 10.sp)
+        Text(
+            "Créditos de referencia: EpicAeolus (AeolusUX), Art Book Next (Anthony Caccese), Alekfull-SOLO (AeolusUX) y estilos Carbon de ArkOS. Esta versión no incluye sus recursos gráficos originales ni afirma compatibilidad con sus theme.xml.",
+            color = selectedTheme.secondary, fontSize = 9.sp
+        )
     }
 }
