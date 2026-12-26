@@ -84,7 +84,7 @@ private fun RetroEmuApp() {
                 Spacer(Modifier.height(24.dp))
                 when (page) {
                     "Inicio" -> EmulationStationHome(selectedTheme, onOpenGames = { page = "Juegos" }, onOpenCores = { page = "Núcleos" }, onOpenThemes = { page = "Temas" })
-                    "Juegos" -> GameScreen()
+                    "Juegos" -> EsLibraryScreen()
                     "Núcleos" -> CoreScreen()
                     "Temas" -> ThemeScreen(selectedTheme) { theme ->
                         selectedTheme = theme
