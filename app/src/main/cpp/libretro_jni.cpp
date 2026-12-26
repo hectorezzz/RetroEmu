@@ -9,6 +9,7 @@
 #include <sys/stat.h>
 #include <fstream>
 #include <array>
+#include <algorithm>
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "RetroEmuCore", __VA_ARGS__)
 using EnvFn = bool(*)(unsigned, void*);
@@ -37,6 +38,9 @@ static std::mutex gMutex;
 static Session* gSession = nullptr;
 static std::string gSystemDir, gSaveDir, gAssetsDir;
 static std::array<bool, 16> gButtons{};
+static std::mutex gAudioMutex;
+static std::vector<int16_t> gAudioQueue;
+static constexpr size_t MAX_AUDIO_SAMPLES = 48000u * 2u * 2u;
 static bool environment(unsigned cmd, void* data) {
     switch (cmd) {
         case 3:
@@ -87,8 +91,26 @@ static void video(const void* data, unsigned w, unsigned h, size_t pitch) {
         }
     }
 }
-static void audio(int16_t, int16_t) {}
-static size_t audioBatch(const int16_t*, size_t frames) { return frames; }
+static void audio(int16_t left, int16_t right) {
+    std::lock_guard<std::mutex> lock(gAudioMutex);
+    if (gAudioQueue.size() + 2 > MAX_AUDIO_SAMPLES) gAudioQueue.erase(gAudioQueue.begin(), gAudioQueue.begin() + 2);
+    gAudioQueue.push_back(left); gAudioQueue.push_back(right);
+}
+static size_t audioBatch(const int16_t* samples, size_t frames) {
+    if (!samples || !frames) return 0;
+    std::lock_guard<std::mutex> lock(gAudioMutex);
+    const size_t count = frames * 2;
+    if (count >= MAX_AUDIO_SAMPLES) {
+        gAudioQueue.assign(samples + count - MAX_AUDIO_SAMPLES, samples + count);
+        return frames;
+    }
+    if (gAudioQueue.size() + count > MAX_AUDIO_SAMPLES) {
+        const size_t remove = gAudioQueue.size() + count - MAX_AUDIO_SAMPLES;
+        gAudioQueue.erase(gAudioQueue.begin(), gAudioQueue.begin() + ((remove + 1u) / 2u) * 2u);
+    }
+    gAudioQueue.insert(gAudioQueue.end(), samples, samples + count);
+    return frames;
+}
 static void inputPoll() {}
 static int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) {
     if (port != 0 || device != 1 || index != 0 || id >= gButtons.size()) return 0;
@@ -126,6 +148,8 @@ Java_com_retroemu_core_LibretroBridge_nativeLoadCore(JNIEnv* env, jobject, jlong
     s->set_audio_batch=sym<decltype(s->set_audio_batch)>(s->library,"retro_set_audio_sample_batch");
     s->set_input_poll=sym<decltype(s->set_input_poll)>(s->library,"retro_set_input_poll");
     s->set_input_state=sym<decltype(s->set_input_state)>(s->library,"retro_set_input_state");
+    s->set_controller_port_device=sym<decltype(s->set_controller_port_device)>(s->library,"retro_set_controller_port_device");
+    s->get_av_info=sym<decltype(s->get_av_info)>(s->library,"retro_get_system_av_info");
     if (!s->init || !s->deinit || !s->load_game || !s->get_system_info || !s->run ||
         !s->set_env || !s->set_video || !s->load_game_unload) {
         LOGE("El núcleo no exporta todos los símbolos Libretro obligatorios");
@@ -138,6 +162,8 @@ Java_com_retroemu_core_LibretroBridge_nativeLoadCore(JNIEnv* env, jobject, jlong
     if (s->set_audio_batch) s->set_audio_batch(audioBatch);
     if (s->set_input_poll) s->set_input_poll(inputPoll);
     if (s->set_input_state) s->set_input_state(inputState);
+    if (s->set_controller_port_device) s->set_controller_port_device(0, 1);
+    { std::lock_guard<std::mutex> lock(gAudioMutex); gAudioQueue.clear(); }
     s->init(); return JNI_TRUE;
 }
 extern "C" JNIEXPORT jboolean JNICALL
@@ -155,7 +181,9 @@ Java_com_retroemu_core_LibretroBridge_nativeLoadGame(JNIEnv* env, jobject, jlong
         if (content.empty()) { env->ReleaseStringUTFChars(path,p); return JNI_FALSE; }
     }
     GameInfo info{p,data,size,nullptr}; bool ok=s->load_game(&info);
-    env->ReleaseStringUTFChars(path,p); s->game=ok; return ok?JNI_TRUE:JNI_FALSE;
+    env->ReleaseStringUTFChars(path,p); s->game=ok;
+    if (ok && s->set_controller_port_device) s->set_controller_port_device(0, 1);
+    return ok?JNI_TRUE:JNI_FALSE;
 }
 extern "C" JNIEXPORT void JNICALL
 Java_com_retroemu_core_LibretroBridge_nativeRunFrame(JNIEnv*, jobject, jlong handle) {
@@ -189,4 +217,27 @@ Java_com_retroemu_core_LibretroBridge_nativeDestroy(JNIEnv*, jobject, jlong hand
     if (s->deinit) s->deinit();
     if (s->library) dlclose(s->library);
     delete s;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_retroemu_core_LibretroBridge_nativeGetAudioSampleRate(JNIEnv*, jobject, jlong handle) {
+    auto* s = reinterpret_cast<Session*>(handle);
+    if (!s || !s->get_av_info) return 48000;
+    AvInfo info{};
+    s->get_av_info(&info);
+    if (info.sample_rate < 8000.0 || info.sample_rate > 192000.0) return 48000;
+    return static_cast<jint>(info.sample_rate + 0.5);
+}
+extern "C" JNIEXPORT jshortArray JNICALL
+Java_com_retroemu_core_LibretroBridge_nativeGetAudio(JNIEnv* env, jobject, jlong, jint maxSamples) {
+    if (maxSamples <= 0) return nullptr;
+    std::lock_guard<std::mutex> lock(gAudioMutex);
+    size_t count = std::min(static_cast<size_t>(maxSamples), gAudioQueue.size());
+    count &= ~static_cast<size_t>(1);
+    if (!count) return nullptr;
+    jshortArray result = env->NewShortArray(static_cast<jsize>(count));
+    if (!result) return nullptr;
+    env->SetShortArrayRegion(result, 0, static_cast<jsize>(count), reinterpret_cast<const jshort*>(gAudioQueue.data()));
+    gAudioQueue.erase(gAudioQueue.begin(), gAudioQueue.begin() + count);
+    return result;
 }
