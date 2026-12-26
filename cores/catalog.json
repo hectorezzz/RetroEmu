@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "project": "RetroEmu",
+  "purpose": "Catalogo inicial de motores de emulacion. Los binarios se descargan bajo demanda; no se incluyen en el APK.",
+  "android_abis": [
+    "arm64-v8a",
+    "armeabi-v7a"
+  ],
+  "libretro_buildbot": "https://buildbot.libretro.com/nightly/android/latest/{abi}/",
+  "core_archive_pattern": "{core}_libretro.so.zip",
+  "core_info_source": "https://buildbot.libretro.com/assets/frontend/info.zip",
+  "install_rules": {
+    "download_to_temporary_file": true,
+    "verify_sha256_before_install": true,
+    "extract_shared_library": true,
+    "install_into_app_private_storage": true,
+    "never_load_unverified_or_partial_downloads": true
+  },
+  "systems": [
+    {
+      "id": "nes",
+      "name": "Nintendo Entertainment System",
+      "category": "Nintendo",
+      "engines": [
+        {
+          "id": "fceumm",
+          "name": "FCEUmm",
+          "kind": "libretro",
+          "archive": "fceumm_libretro.so.zip"
+        },
+        {
+          "id": "nestopia",
+          "name": "Nestopia UE",
+          "kind": "libretro",
+          "archive": "nestopia_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "snes",
+      "name": "Super Nintendo",
+      "category": "Nintendo",
+      "engines": [
+        {
+          "id": "snes9x",
+          "name": "Snes9x",
+          "kind": "libretro",
+          "archive": "snes9x_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "gb-gbc",
+      "name": "Game Boy / Game Boy Color",
+      "category": "Nintendo",
+      "engines": [
+        {
+          "id": "sameboy",
+          "name": "SameBoy",
+          "kind": "libretro",
+          "archive": "sameboy_libretro.so.zip"
+        },
+        {
+          "id": "gambatte",
+          "name": "Gambatte",
+          "kind": "libretro",
+          "archive": "gambatte_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "gba",
+      "name": "Game Boy Advance",
+      "category": "Nintendo",
+      "engines": [
+        {
+          "id": "mgba",
+          "name": "mGBA",
+          "kind": "libretro",
+          "archive": "mgba_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "n64",
+      "name": "Nintendo 64",
+      "category": "Nintendo",
+      "engines": [
+        {
+          "id": "mupen64plus-next",
+          "name": "Mupen64Plus-Next",
+          "kind": "libretro",
+          "archive": "mupen64plus_next_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "nds",
+      "name": "Nintendo DS",
+      "category": "Nintendo",
+      "engines": [
+        {
+          "id": "melonds",
+          "name": "melonDS",
+          "kind": "libretro",
+          "archive": "melonds_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "3ds",
+      "name": "Nintendo 3DS",
+      "category": "Nintendo",
+      "engines": [
+        {
+          "id": "azahar",
+          "name": "Azahar",
+          "kind": "libretro",
+          "archive": "azahar_libretro.so.zip",
+          "fallback": "Standalone Android engine"
+        }
+      ]
+    },
+    {
+      "id": "gamecube-wii",
+      "name": "Nintendo GameCube / Wii",
+      "category": "Nintendo",
+      "engines": [
+        {
+          "id": "dolphin",
+          "name": "Dolphin",
+          "kind": "libretro",
+          "archive": "dolphin_libretro.so.zip",
+          "fallback": "Standalone Android engine"
+        }
+      ]
+    },
+    {
+      "id": "ps1",
+      "name": "PlayStation",
+      "category": "Sony",
+      "engines": [
+        {
+          "id": "swanstation",
+          "name": "SwanStation",
+          "kind": "libretro",
+          "archive": "swanstation_libretro.so.zip"
+        },
+        {
+          "id": "pcsx-rearmed",
+          "name": "PCSX ReARMed",
+          "kind": "libretro",
+          "archive": "pcsx_rearmed_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "ps2",
+      "name": "PlayStation 2",
+      "category": "Sony",
+      "engines": [
+        {
+          "id": "armsx2",
+          "name": "ARMSX2",
+          "kind": "libretro",
+          "archive": "armsx2_libretro.so.zip",
+          "fallback": "Standalone Android engine"
+        }
+      ]
+    },
+    {
+      "id": "atari-2600",
+      "name": "Atari 2600",
+      "category": "Atari",
+      "engines": [
+        {
+          "id": "stella",
+          "name": "Stella",
+          "kind": "libretro",
+          "archive": "stella_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "atari-5200",
+      "name": "Atari 5200",
+      "category": "Atari",
+      "engines": [
+        {
+          "id": "atari800",
+          "name": "Atari800",
+          "kind": "libretro",
+          "archive": "atari800_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "atari-7800",
+      "name": "Atari 7800",
+      "category": "Atari",
+      "engines": [
+        {
+          "id": "prosystem",
+          "name": "ProSystem",
+          "kind": "libretro",
+          "archive": "prosystem_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "atari-lynx",
+      "name": "Atari Lynx",
+      "category": "Atari",
+      "engines": [
+        {
+          "id": "handy",
+          "name": "Handy",
+          "kind": "libretro",
+          "archive": "handy_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "atari-jaguar",
+      "name": "Atari Jaguar",
+      "category": "Atari",
+      "engines": [
+        {
+          "id": "virtual-jaguar",
+          "name": "Virtual Jaguar",
+          "kind": "libretro",
+          "archive": "virtualjaguar_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "atari-st",
+      "name": "Atari ST",
+      "category": "Atari",
+      "engines": [
+        {
+          "id": "hatari",
+          "name": "Hatari",
+          "kind": "libretro",
+          "archive": "hatari_libretro.so.zip"
+        }
+      ]
+    },
+    {
+      "id": "arcade",
+      "name": "Arcade",
+      "category": "Arcade",
+      "engines": [
+        {
+          "id": "mame",
+          "name": "MAME",
+          "kind": "libretro",
+          "archive": "mame_libretro.so.zip"
+        },
+        {
+          "id": "fbneo",
+          "name": "FinalBurn Neo",
+          "kind": "libretro",
+          "archive": "fbneo_libretro.so.zip"
+        }
+      ]
+    }
+  ],
+  "implementation_note": "La presencia de una entrada no confirma que exista un binario Android para cada ABI en el Buildbot. El instalador debe consultar el índice remoto y validar descarga, arquitectura y carga JNI antes de marcar un motor como disponible."
+}
