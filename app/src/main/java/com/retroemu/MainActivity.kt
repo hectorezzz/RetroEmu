@@ -119,8 +119,22 @@ class MainActivity : ComponentActivity() {
                             Spacer(Modifier.height(12.dp))
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(entries) { game ->
-                                    Surface(color = Color(0xFF1B1E27), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                                        Text(game.title, color = Color.White, modifier = Modifier.padding(18.dp))
+                                    Surface(color = Color(0xFF1B1E27), shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth().clickable {
+                                            lifecycleScope.launch {
+                                                importing = true
+                                                try { RetroArchLauncher.launch(this@MainActivity, game) }
+                                                catch (e: Exception) { message = e.localizedMessage ?: "No se pudo iniciar el juego" }
+                                                finally { importing = false }
+                                            }
+                                        }) {
+                                        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(game.title, color = Color.White)
+                                                Text("Toca para jugar", color = Color(0xFF9A9DA8), style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            Text("▶", color = Color(0xFFB6F36A))
+                                        }
                                     }
                                 }
                             }
