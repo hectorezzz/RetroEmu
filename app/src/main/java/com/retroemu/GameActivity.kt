@@ -81,7 +81,7 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(session) {
         onDispose {
             if (session != 0L) {
                 try { bridge.nativeDestroy(session) } catch (_: Throwable) { }
