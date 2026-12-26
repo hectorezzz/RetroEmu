@@ -1,5 +1,0 @@
-cmake_minimum_required(VERSION 3.22.1)
-project(retroemu_libretro)
-add_library(retroemu_libretro SHARED libretro_jni.cpp)
-find_library(log-lib log)
-target_link_libraries(retroemu_libretro ${log-lib} dl)
