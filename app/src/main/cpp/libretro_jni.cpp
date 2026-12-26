@@ -85,7 +85,10 @@ static void video(const void* data, unsigned w, unsigned h, size_t pitch) {
 static void audio(int16_t, int16_t) {}
 static size_t audioBatch(const int16_t*, size_t frames) { return frames; }
 static void inputPoll() {}
-static int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) {\n    if (port != 0 || device != 1 || index != 0 || id >= gButtons.size()) return 0;\n    return gButtons[id] ? 1 : 0;\n}
+static int16_t inputState(unsigned port, unsigned device, unsigned index, unsigned id) {
+    if (port != 0 || device != 1 || index != 0 || id >= gButtons.size()) return 0;
+    return gButtons[id] ? 1 : 0;
+}
 
 template<typename T> static T sym(void* h, const char* n) { return reinterpret_cast<T>(dlsym(h,n)); }
 
