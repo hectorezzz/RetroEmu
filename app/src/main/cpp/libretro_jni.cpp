@@ -67,7 +67,12 @@ static void video(const void* data, unsigned w, unsigned h, size_t pitch) {
     const auto* src=(const uint8_t*)data;
     for (unsigned y=0;y<h;y++) {
         if (gSession->pixelFormat == 1) {
-            std::memcpy(gSession->pixels.data()+y*w, src+y*pitch, w*4);
+            // Libretro XRGB8888 no garantiza alpha. Android Bitmap ARGB_8888
+            // interpreta alpha=0 como totalmente transparente: fuerza alpha opaco.
+            const auto* row = reinterpret_cast<const uint32_t*>(src + y * pitch);
+            for (unsigned x = 0; x < w; ++x) {
+                gSession->pixels[(size_t)y * w + x] = row[x] | 0xff000000u;
+            }
         } else {
             const auto* row=reinterpret_cast<const uint16_t*>(src+y*pitch);
             for (unsigned x=0;x<w;x++) {
