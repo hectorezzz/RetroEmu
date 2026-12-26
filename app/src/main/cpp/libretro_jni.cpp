@@ -121,7 +121,12 @@ Java_com_retroemu_core_LibretroBridge_nativeLoadCore(JNIEnv* env, jobject, jlong
     s->set_audio_batch=sym<decltype(s->set_audio_batch)>(s->library,"retro_set_audio_sample_batch");
     s->set_input_poll=sym<decltype(s->set_input_poll)>(s->library,"retro_set_input_poll");
     s->set_input_state=sym<decltype(s->set_input_state)>(s->library,"retro_set_input_state");
-    if (!s->init || !s->load_game || !s->get_system_info || !s->run || !s->set_env || !s->set_video) return JNI_FALSE;
+    if (!s->init || !s->deinit || !s->load_game || !s->get_system_info || !s->run ||
+        !s->set_env || !s->set_video || !s->load_game_unload) {
+        LOGE("El núcleo no exporta todos los símbolos Libretro obligatorios");
+        dlclose(s->library); s->library=nullptr;
+        return JNI_FALSE;
+    }
     { std::lock_guard<std::mutex> lock(gMutex); gSession=s; }
     s->set_env(environment); s->set_video(video);
     if (s->set_audio) s->set_audio(audio);
@@ -142,6 +147,7 @@ Java_com_retroemu_core_LibretroBridge_nativeLoadGame(JNIEnv* env, jobject, jlong
         if (!input) { env->ReleaseStringUTFChars(path,p); return JNI_FALSE; }
         content.assign(std::istreambuf_iterator<char>(input),std::istreambuf_iterator<char>());
         data=content.data(); size=content.size();
+        if (content.empty()) { env->ReleaseStringUTFChars(path,p); return JNI_FALSE; }
     }
     GameInfo info{p,data,size,nullptr}; bool ok=s->load_game(&info);
     env->ReleaseStringUTFChars(path,p); s->game=ok; return ok?JNI_TRUE:JNI_FALSE;
@@ -173,8 +179,9 @@ Java_com_retroemu_core_LibretroBridge_nativeSetButton(JNIEnv*, jobject, jlong ha
 extern "C" JNIEXPORT void JNICALL
 Java_com_retroemu_core_LibretroBridge_nativeDestroy(JNIEnv*, jobject, jlong handle) {
     auto* s=reinterpret_cast<Session*>(handle); if (!s) return;
-    if (s->game && s->load_game_unload) s->load_game_unload();
-    if (s->deinit) s->deinit(); if (s->library) dlclose(s->library);
     { std::lock_guard<std::mutex> lock(gMutex); if (gSession==s) gSession=nullptr; }
+    if (s->game && s->load_game_unload) s->load_game_unload();
+    if (s->deinit) s->deinit();
+    if (s->library) dlclose(s->library);
     delete s;
 }
