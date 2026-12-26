@@ -73,10 +73,20 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
             val core = File(context.filesDir, "cores/$coreId.so")
             check(core.isFile && core.length() > 0) { "El núcleo $coreId no está instalado o está vacío." }
             val gameFile = withContext(Dispatchers.IO) {
-                val suffix = context.contentResolver.getType(Uri.parse(gameUri))
-                    ?.substringAfter('/')?.takeIf { it.matches(Regex("[A-Za-z0-9]{1,8}")) } ?: "rom"
-                File(context.cacheDir, "selected_game.$suffix").also { target ->
-                    context.contentResolver.openInputStream(Uri.parse(gameUri))?.use { input ->
+                val sourceUri = Uri.parse(gameUri)
+                // Mantener la extensión real: muchos núcleos Libretro la usan
+                // para reconocer el formato y rechazan archivos renombrados a .rom.
+                val displayName = runCatching {
+                    context.contentResolver.query(sourceUri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        }
+                }.getOrNull() ?: sourceUri.lastPathSegment.orEmpty()
+                val suffix = displayName.substringAfterLast('.', "rom")
+                    .lowercase(java.util.Locale.ROOT)
+                    .takeIf { it.matches(Regex("[a-z0-9]{1,8}")) } ?: "rom"
+                File(context.cacheDir, "retroemu_content.$suffix").also { target ->
+                    context.contentResolver.openInputStream(sourceUri)?.use { input ->
                         target.outputStream().use { output -> input.copyTo(output) }
                     } ?: throw IllegalStateException("Android no permitió leer el archivo seleccionado.")
                     check(target.length() > 0) { "El archivo del juego está vacío." }
