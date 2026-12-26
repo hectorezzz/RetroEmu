@@ -74,7 +74,14 @@ object GameLibrary {
                     if (system != null && name.isNotBlank()) {
                         val outDir = File(context.filesDir, "$rootName/${safeName(system)}").apply { mkdirs() }
                         val out = File(outDir, safeName(name))
-                        out.outputStream().use { zip.copyTo(it) }
+                        out.outputStream().use { output ->
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                val read = zip.read(buffer)
+                                if (read < 0) break
+                                output.write(buffer, 0, read)
+                            }
+                        }
                         add(context, Game(out.nameWithoutExtension, system, out.absolutePath))
                         count++
                     }
