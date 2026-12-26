@@ -8,6 +8,9 @@ class LibretroBridge {
     external fun nativeRunFrame(session: Long)
     external fun nativeGetFrame(session: Long): IntArray?
     external fun nativeGetFrameSize(session: Long): IntArray
+    external fun nativeSetButton(session: Long, button: Int, pressed: Boolean)
+    external fun nativeGetAudioSampleRate(session: Long): Int
+    external fun nativeGetAudio(session: Long, maxSamples: Int): ShortArray?
     external fun nativeDestroy(session: Long)
 
     companion object {

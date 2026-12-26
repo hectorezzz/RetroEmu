@@ -36,16 +36,21 @@ class MainActivity : ComponentActivity() {
 private fun RetroEmuApp() {
     var page by remember { mutableStateOf("Inicio") }
     var uiMode by remember { mutableStateOf("XMB") }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val themePrefs = remember { context.getSharedPreferences("retroemu_ui", android.content.Context.MODE_PRIVATE) }
+    var selectedTheme by remember {
+        mutableStateOf(RetroEmuThemes.byId(themePrefs.getString("theme_id", "carbon") ?: "carbon"))
+    }
     MaterialTheme(colorScheme = darkColorScheme(
-        primary = Accent, background = Bg, surface = Panel,
+        primary = selectedTheme.accent, background = selectedTheme.background, surface = selectedTheme.panel,
         onBackground = Color.White, onSurface = Color.White
     )) {
-        Row(Modifier.fillMaxSize().background(Bg)) {
-            NavigationRail(containerColor = Color(0xFF0D1120)) {
+        Row(Modifier.fillMaxSize().background(selectedTheme.background)) {
+            NavigationRail(containerColor = selectedTheme.panel) {
                 Spacer(Modifier.height(12.dp))
-                Text("RE", color = Accent, fontSize = 21.sp, fontWeight = FontWeight.Black,
+                Text("RE", color = selectedTheme.accent, fontSize = 21.sp, fontWeight = FontWeight.Black,
                     modifier = Modifier.padding(12.dp))
-                listOf("Inicio", "Juegos", "Núcleos", "Mandos", "Ajustes").forEach { item ->
+                listOf("Inicio", "Juegos", "Núcleos", "Mandos", "Temas", "Ajustes").forEach { item ->
                     NavigationRailItem(
                         selected = page == item,
                         onClick = { page = item },
@@ -54,32 +59,37 @@ private fun RetroEmuApp() {
                                 "Juegos" -> Icons.Default.SportsEsports
                                 "Núcleos" -> Icons.Default.Memory
                                 "Mandos" -> Icons.Default.Gamepad
+                                "Temas" -> Icons.Default.Palette
                                 "Ajustes" -> Icons.Default.Settings
                                 else -> Icons.Default.Home
                             }
-                            Icon(icon, contentDescription = item)
+                            Icon(icon, contentDescription = item, tint = selectedTheme.accent)
                         },
                         label = { Text(item, fontSize = 10.sp) }
                     )
                 }
             }
-            Column(Modifier.fillMaxSize().padding(20.dp)) {
+            Column(Modifier.fillMaxSize().background(selectedTheme.background).padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("RETROEMU", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black)
-                        Text("Tu centro de emulación", color = Muted, fontSize = 12.sp)
+                        Text("Tu centro de emulación", color = selectedTheme.secondary, fontSize = 12.sp)
                     }
                     TextButton(onClick = { uiMode = if (uiMode == "XMB") "Moderno" else "XMB" }) {
-                        Icon(Icons.Default.SwapHoriz, null, tint = Accent)
+                        Icon(Icons.Default.SwapHoriz, null, tint = selectedTheme.accent)
                         Spacer(Modifier.width(4.dp))
                         Text(uiMode)
                     }
                 }
                 Spacer(Modifier.height(24.dp))
                 when (page) {
-                    "Inicio" -> HomeScreen(uiMode)
-                    "Juegos" -> GameScreen()
+                    "Inicio" -> EmulationStationHome(selectedTheme, onOpenGames = { page = "Juegos" }, onOpenCores = { page = "Núcleos" }, onOpenThemes = { page = "Temas" })
+                    "Juegos" -> EsLibraryScreen()
                     "Núcleos" -> CoreScreen()
+                    "Temas" -> ThemeScreen(selectedTheme) { theme ->
+                        selectedTheme = theme
+                        themePrefs.edit().putString("theme_id", theme.id).apply()
+                    }
                     "Mandos" -> InfoScreen("Mandos", "En la siguiente fase añadiremos mandos Bluetooth, gamepads USB y asignación personalizada de botones.")
                     else -> InfoScreen("Ajustes", "Preferencias de vídeo, audio, interfaz, rutas de juegos e idioma.")
                 }
@@ -135,16 +145,65 @@ private fun Tile(title: String, subtitle: String, icon: androidx.compose.ui.grap
 
 @Composable
 private fun GameScreen() {
-    Text("BIBLIOTECA", color = Accent, fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(10.dp))
-    Text("Todavía no hay juegos añadidos.", color = Muted)
-    Spacer(Modifier.height(12.dp))
-    Button(onClick = { }) {
-        Icon(Icons.Default.FolderOpen, null)
-        Spacer(Modifier.width(8.dp))
-        Text("Seleccionar carpeta de juegos")
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val installer = remember { com.retroemu.core.CoreInstaller(context) }
+    var cores by remember { mutableStateOf(emptyList<com.retroemu.core.CoreEntry>()) }
+    var selectedCore by remember { mutableStateOf("") }
+    var menuOpen by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Elige un núcleo instalado y después selecciona un archivo de juego.") }
+
+    LaunchedEffect(Unit) {
+        cores = installer.catalog().filter { installer.installed(it) }
+        if (selectedCore.isBlank()) selectedCore = cores.firstOrNull()?.id.orEmpty()
     }
-    Text("La biblioteca utilizará únicamente archivos a los que concedas acceso. No se incluyen ROMs ni BIOS.",
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null && selectedCore.isNotBlank()) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) { }
+            val intent = android.content.Intent(context, com.retroemu.GameActivity::class.java).apply {
+                putExtra("core_id", selectedCore)
+                putExtra("game_uri", uri.toString())
+            }
+            context.startActivity(intent)
+        }
+    }
+
+    Text("EJECUTAR JUEGO", color = Accent, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(12.dp))
+    if (cores.isEmpty()) {
+        Text("No hay núcleos instalados. Entra en Núcleos, instala uno compatible con tu juego y vuelve aquí.",
+            color = Muted)
+    } else {
+        Text("NÚCLEO", color = Muted, fontSize = 11.sp)
+        Box {
+            OutlinedButton(onClick = { menuOpen = true }) {
+                Text(cores.firstOrNull { it.id == selectedCore }?.let { "${it.name} · ${it.system}" } ?: "Seleccionar núcleo")
+                Icon(Icons.Default.ArrowDropDown, null)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                cores.forEach { core ->
+                    DropdownMenuItem(
+                        text = { Text("${core.name} — ${core.system}") },
+                        onClick = { selectedCore = core.id; menuOpen = false }
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = { picker.launch(arrayOf("*/*")) }) {
+            Icon(Icons.Default.FolderOpen, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Seleccionar ROM y jugar")
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Text(status, color = Muted, fontSize = 12.sp)
+    Text("Selecciona únicamente juegos y archivos BIOS que tengas derecho a utilizar. La compatibilidad depende del núcleo y del formato de ROM.",
         color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
 }
 

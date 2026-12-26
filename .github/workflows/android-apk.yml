@@ -2,9 +2,9 @@ name: Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, functional-emulation ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, functional-emulation ]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Set up Java
         uses: actions/setup-java@v4
         with:

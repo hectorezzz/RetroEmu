@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<theme>
+    <formatVersion>7</formatVersion>
+    <view name="system">
+        <text name="systemName">
+            <color>FFFFFFFF</color>
+        </text>
+        <text name="systemInfo">
+            <color>8A9BAD</color>
+        </text>
+        <text name="systemAccent">
+            <color>00C8B4</color>
+        </text>
+    </view>
+    <view name="basic, detailed, video, grid">
+        <text name="gameName">
+            <color>FFFFFFFF</color>
+        </text>
+        <text name="gameInfo">
+            <color>8A9BAD</color>
+        </text>
+    </view>
+</theme>
