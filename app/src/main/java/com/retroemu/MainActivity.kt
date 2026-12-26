@@ -36,8 +36,9 @@ class MainActivity : ComponentActivity() {
 private fun RetroEmuApp() {
     var page by remember { mutableStateOf("Inicio") }
     var uiMode by remember { mutableStateOf("XMB") }
+    var selectedTheme by remember { mutableStateOf(RetroEmuThemes.carbon) }
     MaterialTheme(colorScheme = darkColorScheme(
-        primary = Accent, background = Bg, surface = Panel,
+        primary = selectedTheme.accent, background = selectedTheme.background, surface = selectedTheme.panel,
         onBackground = Color.White, onSurface = Color.White
     )) {
         Row(Modifier.fillMaxSize().background(Bg)) {
@@ -45,7 +46,7 @@ private fun RetroEmuApp() {
                 Spacer(Modifier.height(12.dp))
                 Text("RE", color = Accent, fontSize = 21.sp, fontWeight = FontWeight.Black,
                     modifier = Modifier.padding(12.dp))
-                listOf("Inicio", "Juegos", "Núcleos", "Mandos", "Ajustes").forEach { item ->
+                listOf("Inicio", "Juegos", "Núcleos", "Mandos", "Temas", "Ajustes").forEach { item ->
                     NavigationRailItem(
                         selected = page == item,
                         onClick = { page = item },
@@ -54,6 +55,7 @@ private fun RetroEmuApp() {
                                 "Juegos" -> Icons.Default.SportsEsports
                                 "Núcleos" -> Icons.Default.Memory
                                 "Mandos" -> Icons.Default.Gamepad
+                                "Temas" -> Icons.Default.Palette
                                 "Ajustes" -> Icons.Default.Settings
                                 else -> Icons.Default.Home
                             }
@@ -77,9 +79,10 @@ private fun RetroEmuApp() {
                 }
                 Spacer(Modifier.height(24.dp))
                 when (page) {
-                    "Inicio" -> HomeScreen(uiMode)
+                    "Inicio" -> EmulationStationHome(selectedTheme, onOpenGames = { page = "Juegos" }, onOpenCores = { page = "Núcleos" }, onOpenThemes = { page = "Temas" })
                     "Juegos" -> GameScreen()
                     "Núcleos" -> CoreScreen()
+                    "Temas" -> ThemeScreen(selectedTheme) { selectedTheme = it }
                     "Mandos" -> InfoScreen("Mandos", "En la siguiente fase añadiremos mandos Bluetooth, gamepads USB y asignación personalizada de botones.")
                     else -> InfoScreen("Ajustes", "Preferencias de vídeo, audio, interfaz, rutas de juegos e idioma.")
                 }
