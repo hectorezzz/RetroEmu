@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -50,7 +51,7 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
                 File(context.cacheDir, "selected_game.$suffix").also { target ->
                     context.contentResolver.openInputStream(Uri.parse(gameUri))?.use { input ->
                         target.outputStream().use { output -> input.copyTo(output) }
-                    } ?: error("No se pudo leer el archivo seleccionado.")
+                    } ?: throw IllegalStateException("No se pudo leer el archivo seleccionado.")
                 }
             }
             val handle = withContext(Dispatchers.IO) {
@@ -119,12 +120,12 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
 
 @Composable
 private fun PadButton(label: String, id: Int, bridge: com.retroemu.core.LibretroBridge, session: Long) {
-    var pressed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     Button(
         onClick = {
             if (session != 0L) {
                 bridge.nativeSetButton(session, id, true)
-                bridge.nativeSetButton(session, id, false)
+                scope.launch { delay(120); bridge.nativeSetButton(session, id, false) }
             }
         },
         modifier = Modifier.padding(3.dp).sizeIn(minWidth = 48.dp, minHeight = 42.dp),
