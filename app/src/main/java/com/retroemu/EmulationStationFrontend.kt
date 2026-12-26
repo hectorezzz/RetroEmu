@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,18 +67,19 @@ private data class ConsoleSystem(
     val name: String,
     val shortName: String,
     val count: String,
-    val color: Color
+    val color: Color,
+    val artwork: String
 )
 
 private val consoleSystems = listOf(
-    ConsoleSystem("Nintendo Entertainment System", "NES", "8-bit", Color(0xFFE45B55)),
-    ConsoleSystem("Super Nintendo", "SNES", "16-bit", Color(0xFF9B83E8)),
-    ConsoleSystem("Game Boy", "GB", "Handheld", Color(0xFF8DBB75)),
-    ConsoleSystem("Game Boy Advance", "GBA", "Handheld", Color(0xFF6D8EE8)),
-    ConsoleSystem("Nintendo 64", "N64", "3D", Color(0xFFE9A34B)),
-    ConsoleSystem("PlayStation", "PS1", "32-bit", Color(0xFF6D9ED8)),
-    ConsoleSystem("Arcade", "ARCADE", "MAME", Color(0xFFE66FA3)),
-    ConsoleSystem("Sega Mega Drive", "MD", "16-bit", Color(0xFF65B9B1))
+    ConsoleSystem("Nintendo Entertainment System", "NES", "8-bit", Color(0xFFE45B55), "https://commons.wikimedia.org/wiki/Special:FilePath/NES-Console-Set.jpg?width=1000"),
+    ConsoleSystem("Super Nintendo", "SNES", "16-bit", Color(0xFF9B83E8), "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-Super-NES-Console-FL.jpg?width=1000"),
+    ConsoleSystem("Game Boy", "GB", "Handheld", Color(0xFF8DBB75), "https://commons.wikimedia.org/wiki/Special:FilePath/Game-Boy-FL.jpg?width=1000"),
+    ConsoleSystem("Game Boy Advance", "GBA", "Handheld", Color(0xFF6D8EE8), "https://commons.wikimedia.org/wiki/Special:FilePath/Game_Boy_Advance.jpg?width=1000"),
+    ConsoleSystem("Nintendo 64", "N64", "3D", Color(0xFFE9A34B), "https://commons.wikimedia.org/wiki/Special:FilePath/N64-Console-Set.jpg?width=1000"),
+    ConsoleSystem("PlayStation", "PS1", "32-bit", Color(0xFF6D9ED8), "https://commons.wikimedia.org/wiki/Special:FilePath/PlayStation-Console-Set.jpg?width=1000"),
+    ConsoleSystem("Arcade", "ARCADE", "MAME", Color(0xFFE66FA3), "https://commons.wikimedia.org/wiki/Special:FilePath/Arcade_machine.jpg?width=1000"),
+    ConsoleSystem("Sega Mega Drive", "MD", "16-bit", Color(0xFF65B9B1), "https://commons.wikimedia.org/wiki/Special:FilePath/Sega-Genesis-Console-Set.jpg?width=1000")
 )
 
 @Composable
@@ -125,12 +128,16 @@ fun EmulationStationHome(
                             .clickable { selected = index }.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
-                                .background(Brush.linearGradient(listOf(item.color, item.color.copy(alpha = .35f)))),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(item.shortName.take(4), color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                        Box(Modifier.fillMaxWidth().height(78.dp).clip(RoundedCornerShape(10.dp))) {
+                            AsyncImage(
+                                model = item.artwork,
+                                contentDescription = "Fotografía de ${item.name}",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .72f)))))
+                            Text(item.shortName, Modifier.align(Alignment.BottomStart).padding(7.dp),
+                                color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
                         }
                         Text(item.shortName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Text(item.count, color = theme.secondary, fontSize = 10.sp)
@@ -144,6 +151,15 @@ fun EmulationStationHome(
                 .background(Brush.linearGradient(listOf(system.color.copy(alpha = .72f), theme.panel, theme.background)))
                 .border(1.dp, system.color.copy(alpha = .55f), RoundedCornerShape(20.dp))
         ) {
+            AsyncImage(
+                model = system.artwork,
+                contentDescription = "Fotografía de ${system.name}",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(listOf(Color.Black.copy(alpha = .92f), Color.Black.copy(alpha = .62f), Color.Transparent))
+            ))
             Column(Modifier.align(Alignment.CenterStart).padding(20.dp).fillMaxWidth(.78f)) {
                 Text("PLATAFORMA SELECCIONADA", color = Color.White.copy(alpha = .72f), fontSize = 9.sp, letterSpacing = 1.5.sp)
                 Spacer(Modifier.height(7.dp))
