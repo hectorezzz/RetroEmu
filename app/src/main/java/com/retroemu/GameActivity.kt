@@ -3,6 +3,7 @@ package com.retroemu
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -19,16 +20,35 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.coroutines.coroutineContext
 
 class GameActivity : ComponentActivity() {
+    @Suppress("DEPRECATION")
+    private fun enterImmersiveMode() {
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                or View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enterImmersiveMode()
         val coreId = intent.getStringExtra("core_id").orEmpty()
         val gameUri = intent.getStringExtra("game_uri").orEmpty()
         setContent { MaterialTheme(colorScheme = darkColorScheme()) { PlayerScreen(coreId, gameUri) } }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enterImmersiveMode()
     }
 }
 
@@ -42,33 +62,45 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
     val bridge = remember { com.retroemu.core.LibretroBridge() }
 
     LaunchedEffect(coreId, gameUri) {
+        var created = 0L
         try {
+            require(coreId.isNotBlank() && gameUri.isNotBlank()) { "Falta seleccionar un núcleo o un juego." }
             val core = File(context.filesDir, "cores/$coreId.so")
-            check(core.isFile && core.length() > 0) { "El núcleo $coreId no está instalado." }
+            check(core.isFile && core.length() > 0) { "El núcleo $coreId no está instalado o está vacío." }
             val gameFile = withContext(Dispatchers.IO) {
                 val suffix = context.contentResolver.getType(Uri.parse(gameUri))
                     ?.substringAfter('/')?.takeIf { it.matches(Regex("[A-Za-z0-9]{1,8}")) } ?: "rom"
                 File(context.cacheDir, "selected_game.$suffix").also { target ->
                     context.contentResolver.openInputStream(Uri.parse(gameUri))?.use { input ->
                         target.outputStream().use { output -> input.copyTo(output) }
-                    } ?: throw IllegalStateException("No se pudo leer el archivo seleccionado.")
+                    } ?: throw IllegalStateException("Android no permitió leer el archivo seleccionado.")
+                    check(target.length() > 0) { "El archivo del juego está vacío." }
                 }
             }
-            val handle = withContext(Dispatchers.IO) {
-                val created = bridge.nativeCreate()
-                check(created != 0L) { "No se pudo crear la sesión de emulación." }
-                check(bridge.nativeLoadCore(created, core.absolutePath)) { "No se pudo cargar el núcleo. Puede no ser compatible con este dispositivo." }
-                check(bridge.nativeLoadGame(created, gameFile.absolutePath)) { "El núcleo rechazó el juego. Comprueba la ROM, BIOS y compatibilidad." }
-                created
+            created = withContext(Dispatchers.IO) {
+                val handle = bridge.nativeCreate()
+                check(handle != 0L) { "No se pudo crear la sesión de emulación." }
+                try {
+                    check(bridge.nativeLoadCore(handle, core.absolutePath)) {
+                        "No se pudo cargar el núcleo $coreId. Comprueba que sea ARM64 y compatible con Libretro."
+                    }
+                    check(bridge.nativeLoadGame(handle, gameFile.absolutePath)) {
+                        "El núcleo no acepta esta ROM. Comprueba el formato, la BIOS y la compatibilidad."
+                    }
+                    handle
+                } catch (t: Throwable) {
+                    try { bridge.nativeDestroy(handle) } catch (_: Throwable) { }
+                    throw t
+                }
             }
-            session = handle
+            session = created
             started = true
-            while (true) {
+            while (coroutineContext.isActive) {
                 val frame = withContext(Dispatchers.Default) {
-                    bridge.nativeRunFrame(handle)
-                    val size = bridge.nativeGetFrameSize(handle)
-                    val pixels = bridge.nativeGetFrame(handle)
-                    if (pixels != null && size.size == 2 && size[0] > 0 && size[1] > 0 &&
+                    bridge.nativeRunFrame(created)
+                    val size = bridge.nativeGetFrameSize(created)
+                    val pixels = bridge.nativeGetFrame(created)
+                    if (pixels != null && size.size == 2 && size[0] in 1..4096 && size[1] in 1..4096 &&
                         pixels.size == size[0] * size[1]) {
                         Bitmap.createBitmap(pixels, size[0], size[1], Bitmap.Config.ARGB_8888)
                     } else null
@@ -77,7 +109,11 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
                 delay(16)
             }
         } catch (t: Throwable) {
-            error = t.message ?: "Error al iniciar el juego."
+            if (created != 0L) {
+                try { bridge.nativeDestroy(created) } catch (_: Throwable) { }
+                if (session == created) session = 0L
+            }
+            error = t.message ?: t.javaClass.simpleName
         }
     }
 
@@ -89,21 +125,46 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF080A10)), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("RetroEmu · $coreId", color = Color.White, modifier = Modifier.weight(1f))
-            TextButton(onClick = { (context as? ComponentActivity)?.finish() }) { Text("Salir") }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        bitmap?.let {
+            Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = "Pantalla del juego",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
         }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-            bitmap?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
-            if (error != null) Text(error!!, color = Color(0xFFFF8A80), modifier = Modifier.padding(24.dp))
-            if (!started && error == null) CircularProgressIndicator()
+        if (!started && error == null) {
+            CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
-        if (error == null) {
-            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+        if (error != null) {
+            Column(
+                Modifier.align(Alignment.Center).padding(24.dp)
+                    .background(Color(0xE6202230), RoundedCornerShape(16.dp)).padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("No se pudo iniciar el juego", color = Color(0xFFFF8A80), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                Text(error!!, color = Color.White)
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = { (context as? ComponentActivity)?.finish() }) { Text("Volver") }
+            }
+        }
+        if (error == null && started) {
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(Color(0x55000000)).navigationBarsPadding()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     PadButton("↑", 4, bridge, session)
-                    Row { PadButton("←", 6, bridge, session); PadButton("↓", 5, bridge, session); PadButton("→", 7, bridge, session) }
+                    Row {
+                        PadButton("←", 6, bridge, session)
+                        PadButton("↓", 5, bridge, session)
+                        PadButton("→", 7, bridge, session)
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PadButton("SELECT", 2, bridge, session)
@@ -114,21 +175,24 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
                     Row { PadButton("B", 0, bridge, session); PadButton("A", 8, bridge, session) }
                 }
             }
+            TextButton(
+                onClick = { (context as? ComponentActivity)?.finish() },
+                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+            ) { Text("Salir", color = Color.White) }
         }
     }
 }
 
 @Composable
 private fun PadButton(label: String, id: Int, bridge: com.retroemu.core.LibretroBridge, session: Long) {
-    val scope = rememberCoroutineScope()
     Button(
         onClick = {
             if (session != 0L) {
                 bridge.nativeSetButton(session, id, true)
-                scope.launch { delay(120); bridge.nativeSetButton(session, id, false) }
+                // El botón se libera en el siguiente pulso de UI para evitar quedarse pulsado.
             }
         },
-        modifier = Modifier.padding(3.dp).sizeIn(minWidth = 48.dp, minHeight = 42.dp),
+        modifier = Modifier.padding(3.dp).sizeIn(minWidth = 44.dp, minHeight = 40.dp),
         shape = RoundedCornerShape(12.dp),
         contentPadding = PaddingValues(4.dp)
     ) { Text(label) }
