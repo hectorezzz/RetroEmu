@@ -32,7 +32,11 @@ struct Session {
     void (*set_env)(EnvFn) = nullptr; void (*set_video)(VideoFn) = nullptr;
     void (*set_audio)(AudioFn) = nullptr; void (*set_audio_batch)(AudioBatchFn) = nullptr;
     void (*set_input_poll)(InputPollFn) = nullptr; void (*set_input_state)(InputStateFn) = nullptr;
-    std::vector<uint32_t> pixels; unsigned width=0, height=0; unsigned pixelFormat=1; bool game=false;
+    void (*set_controller_port_device)(unsigned, unsigned) = nullptr;
+    void (*get_av_info)(AvInfo*) = nullptr;
+    std::vector<uint32_t> pixels; unsigned width=0, height=0;
+    // Libretro exige 0RGB1555 como formato inicial hasta recibir SET_PIXEL_FORMAT.
+    unsigned pixelFormat=0; bool game=false;
 };
 static std::mutex gMutex;
 static Session* gSession = nullptr;
@@ -66,7 +70,9 @@ static bool environment(unsigned cmd, void* data) {
 }
 static void video(const void* data, unsigned w, unsigned h, size_t pitch) {
     std::lock_guard<std::mutex> lock(gMutex);
-    if (!gSession || !data || !w || !h || w > 4096 || h > 4096) return;
+    if (!gSession || !data || data == reinterpret_cast<const void*>(-1) || !w || !h || w > 4096 || h > 4096) return;
+    const size_t bytesPerPixel = gSession->pixelFormat == 1 ? 4u : 2u;
+    if (pitch < static_cast<size_t>(w) * bytesPerPixel) return;
     gSession->width=w; gSession->height=h; gSession->pixels.resize((size_t)w*h);
     const auto* src=(const uint8_t*)data;
     for (unsigned y=0;y<h;y++) {
