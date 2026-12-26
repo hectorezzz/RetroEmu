@@ -1,6 +1,9 @@
 package com.retroemu
 
 import android.graphics.Bitmap
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -64,6 +67,7 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
 
     LaunchedEffect(coreId, gameUri) {
         var created = 0L
+        var audioTrack: AudioTrack? = null
         try {
             require(coreId.isNotBlank() && gameUri.isNotBlank()) { "Falta seleccionar un núcleo o un juego." }
             val core = File(context.filesDir, "cores/$coreId.so")
@@ -94,20 +98,46 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
                     throw t
                 }
             }
+            val sampleRate = bridge.nativeGetAudioSampleRate(created).coerceIn(8000, 192000)
+            val minBuffer = AudioTrack.getMinBufferSize(
+                sampleRate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT
+            ).coerceAtLeast(sampleRate / 5)
+            audioTrack = AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build())
+                .setAudioFormat(AudioFormat.Builder()
+                    .setSampleRate(sampleRate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .build())
+                .setBufferSizeInBytes(minBuffer * 2)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+            audioTrack?.play()
             session = created
             started = true
             while (coroutineContext.isActive) {
-                val frame = withContext(Dispatchers.Default) {
+                val output = withContext(Dispatchers.Default) {
                     bridge.nativeRunFrame(created)
+                    val pcm = bridge.nativeGetAudio(created, 2048)
                     val size = bridge.nativeGetFrameSize(created)
                     val pixels = bridge.nativeGetFrame(created)
-                    if (pixels != null && size.size == 2 && size[0] in 1..4096 && size[1] in 1..4096 &&
+                    val frame = if (pixels != null && size.size == 2 && size[0] in 1..4096 && size[1] in 1..4096 &&
                         pixels.size == size[0] * size[1]) {
                         Bitmap.createBitmap(pixels, size[0], size[1], Bitmap.Config.ARGB_8888)
                     } else null
+                    frame to pcm
                 }
-                if (frame != null) bitmap = frame
-                delay(16)
+                if (output.first != null) bitmap = output.first
+                val pcm = output.second
+                if (pcm != null && pcm.isNotEmpty()) {
+                    withContext(Dispatchers.IO) {
+                        audioTrack?.write(pcm, 0, pcm.size, AudioTrack.WRITE_BLOCKING)
+                    }
+                }
+                delay(8)
             }
         } catch (t: Throwable) {
             if (created != 0L) {
@@ -115,6 +145,10 @@ private fun PlayerScreen(coreId: String, gameUri: String) {
                 if (session == created) session = 0L
             }
             error = t.message ?: t.javaClass.simpleName
+        } finally {
+            try { audioTrack?.pause() } catch (_: Throwable) { }
+            try { audioTrack?.flush() } catch (_: Throwable) { }
+            try { audioTrack?.release() } catch (_: Throwable) { }
         }
     }
 
