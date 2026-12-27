@@ -157,7 +157,7 @@ class MainActivity : ComponentActivity() {
                                     if (themeName == option) Text("✓", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                                 }
                             }
-                            Text("Inspiraciones visuales; no son los paquetes XML originales de EmulationStation.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                            Text("Diseños adaptados para Android; no son los temas XML completos. Fondos de EpicAeolus: AeolusUX, CC BY-NC-SA 4.0. Carátulas: libretro-thumbnails.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                         }
                     },
                     confirmButton = { TextButton(onClick = { showThemes = false }) { Text("Cerrar") } },
@@ -474,4 +474,24 @@ private fun boxArtUrl(game: Game): String? {
     }
     val safeTitle = game.title.replace(Regex("[&*/:?\\\\|]"), "_")
     return "https://raw.githubusercontent.com/libretro-thumbnails/" + repository + "/master/Named_Boxarts/" + Uri.encode(safeTitle) + ".png"
+}
+
+private fun systemPosterUrl(system: String): String? {
+    val poster = when (system) {
+        "NES" -> "nes.jpg"
+        "SNES" -> "snes.jpg"
+        "Game Boy" -> "gb.jpg"
+        "Game Boy Color" -> "gbc.jpg"
+        "Game Boy Advance" -> "gba.jpg"
+        "Nintendo 64" -> "n64.jpg"
+        "Nintendo DS" -> "nds.jpg"
+        "Nintendo GameCube / Wii" -> "gc.jpg"
+        "PlayStation" -> "psx.jpg"
+        "PlayStation 2" -> "ps2.jpg"
+        "Atari 2600" -> "atari2600.jpg"
+        "Atari Lynx" -> "atarilynx.jpg"
+        "Arcade" -> "arcade.jpg"
+        else -> return null
+    }
+    return "https://raw.githubusercontent.com/AeolusUX/es-theme-EpicAeolus/main/_art/posters/" + poster
 }
