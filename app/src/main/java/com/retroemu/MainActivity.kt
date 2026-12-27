@@ -20,6 +20,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Palette
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,11 +40,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
-private val Ink = Color(0xFF090B10)
-private val Panel = Color(0xFF151923)
-private val Muted = Color(0xFF9299A8)
-private val Lime = Color(0xFFB8F36B)
-private val White = Color(0xFFF4F5F7)
 
 class MainActivity : ComponentActivity() {
     private var refresh by mutableIntStateOf(0)
@@ -71,12 +69,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                background = Ink, surface = Panel, primary = Lime,
-                onBackground = White, onSurface = White
-            )) {
+            var themeName by remember { mutableStateOf(getSharedPreferences("retroemu", MODE_PRIVATE).getString("theme", "Art Book Next") ?: "Art Book Next") }
+            MaterialTheme(colorScheme = paletteForTheme(themeName)) {
                 var selected by remember { mutableStateOf<String?>(null) }
                 var showImport by remember { mutableStateOf(false) }
+                var showThemes by remember { mutableStateOf(false) }
                 var query by remember { mutableStateOf("") }
                 val games = remember(refresh) { GameLibrary.read(this) }
                 val systems = remember(games) { games.map { it.system }.distinct().sorted() }
@@ -85,13 +82,14 @@ class MainActivity : ComponentActivity() {
                         it.title.contains(query, ignoreCase = true) }
                 }
 
-                Box(Modifier.fillMaxSize().background(Ink)) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     Column(Modifier.fillMaxSize()) {
                         TopBar(
                             selected = selected,
                             totalGames = games.size,
                             onBack = { selected = null; query = "" },
-                            onAdd = { showImport = true }
+                            onAdd = { showImport = true },
+                            onTheme = { showThemes = true }
                         )
                         if (selected == null) {
                             HomeScreen(
@@ -121,14 +119,50 @@ class MainActivity : ComponentActivity() {
                     if (importing) {
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .68f)), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                CircularProgressIndicator(color = Lime)
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.height(14.dp))
-                                Text("Preparando tu biblioteca…", color = White)
+                                Text("Preparando tu biblioteca…", color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
                     }
                 }
 
+                if (showThemes) AlertDialog(
+                    onDismissRequest = { showThemes = false },
+                    title = { Text("Temas de RetroEmu", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf("Art Book Next", "EpicAeolus", "R36S Classic").forEach { option ->
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                        .background(if (themeName == option) MaterialTheme.colorScheme.primary.copy(alpha = .16f) else MaterialTheme.colorScheme.surfaceVariant)
+                                        .clickable {
+                                            themeName = option
+                                            getSharedPreferences("retroemu", MODE_PRIVATE).edit().putString("theme", option).apply()
+                                            showThemes = false
+                                        }.padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(option, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            when (option) {
+                                                "Art Book Next" -> "Estilo editorial, limpio y centrado en las carátulas"
+                                                "EpicAeolus" -> "Estética oscura con acento violeta, como R36S"
+                                                else -> "Verde clásico inspirado en las portátiles retro"
+                                            },
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
+                                        )
+                                    }
+                                    if (themeName == option) Text("✓", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Text("Inspiraciones visuales; no son los paquetes XML originales de EmulationStation.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showThemes = false }) { Text("Cerrar") } },
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
                 if (showImport) AlertDialog(
                     onDismissRequest = { showImport = false },
                     title = { Text("Añadir juegos", fontWeight = FontWeight.Bold) },
@@ -139,12 +173,12 @@ class MainActivity : ComponentActivity() {
                     dismissButton = {
                         TextButton(onClick = { showImport = false; zipPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }) { Text("Elegir ZIP") }
                     },
-                    containerColor = Panel, titleContentColor = White, textContentColor = Muted
+                    containerColor = MaterialTheme.colorScheme.surface, titleContentColor = MaterialTheme.colorScheme.onSurface, textContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 message?.let { msg ->
                     AlertDialog(onDismissRequest = { message = null },
                         confirmButton = { TextButton(onClick = { message = null }) { Text("Aceptar") } },
-                        text = { Text(msg) }, containerColor = Panel, textContentColor = White)
+                        text = { Text(msg) }, containerColor = MaterialTheme.colorScheme.surface, textContentColor = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -152,33 +186,34 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun TopBar(selected: String?, totalGames: Int, onBack: () -> Unit, onAdd: () -> Unit) {
+private fun TopBar(selected: String?, totalGames: Int, onBack: () -> Unit, onAdd: () -> Unit, onTheme: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF0D1017)).padding(horizontal = 22.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (selected != null) {
             IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
-                Icon(Icons.Default.ArrowBack, "Volver", tint = White)
+                Icon(Icons.Default.ArrowBack, "Volver", tint = MaterialTheme.colorScheme.onSurface)
             }
             Spacer(Modifier.width(8.dp))
         } else {
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(Lime), contentAlignment = Alignment.Center) {
-                Text("R", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Black)
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                Text("R", color = MaterialTheme.colorScheme.background, fontSize = 25.sp, fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text("RETROEMU", color = Lime, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-            Text(selected ?: "GAME COLLECTION", color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("RETROEMU", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+            Text(selected ?: "GAME COLLECTION", color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text("$totalGames", color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Text("JUEGOS", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+            Text("$totalGames", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text("JUEGOS", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, letterSpacing = 1.5.sp)
         }
-        Spacer(Modifier.width(14.dp))
-        Surface(shape = CircleShape, color = Lime, modifier = Modifier.size(43.dp).clickable(onClick = onAdd)) {
-            Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Add, "Añadir ROMs", tint = Ink) }
+        IconButton(onClick = onTheme) { Icon(Icons.Default.Palette, "Cambiar tema", tint = MaterialTheme.colorScheme.primary) }
+        Spacer(Modifier.width(4.dp))
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(43.dp).clickable(onClick = onAdd))
+            Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Add, "Añadir ROMs", tint = MaterialTheme.colorScheme.background) }
         }
     }
 }
@@ -198,13 +233,13 @@ private fun HomeScreen(systems: List<String>, games: List<Game>, onSelect: (Stri
                     drawCircle(Color(0xFFB8F36B).copy(alpha = .07f), size.minDimension * .52f, Offset(size.width * .78f, size.height * .7f))
                 }
                 Column(Modifier.align(Alignment.CenterStart).padding(start = 24.dp, end = 120.dp)) {
-                    Text("TU PRÓXIMA AVENTURA", color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("TU PRÓXIMA AVENTURA", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                     Spacer(Modifier.height(9.dp))
-                    Text("Todo tu retro\nen un solo lugar.", color = White, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Todo tu retro\nen un solo lugar.", color = MaterialTheme.colorScheme.onSurface, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold)
                     Spacer(Modifier.height(8.dp))
                     Text("${games.size} juegos · ${systems.size} sistemas", color = Color(0xFFC1C8C7), fontSize = 12.sp)
                 }
-                Text("✦", Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), color = Lime, fontSize = 65.sp)
+                Text("✦", Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), color = MaterialTheme.colorScheme.primary, fontSize = 65.sp)
             }
         }
         item {
@@ -231,7 +266,7 @@ private fun HomeScreen(systems: List<String>, games: List<Game>, onSelect: (Stri
                 SectionHeading("AÑADIDOS A TU COLECCIÓN", "Tus juegos importados")
                 Spacer(Modifier.height(12.dp))
                 if (games.isEmpty()) {
-                    Text("Pulsa el botón + para importar una carpeta o un ZIP.", color = Muted, fontSize = 13.sp)
+                    Text("Pulsa el botón + para importar una carpeta o un ZIP.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 } else {
                     games.take(5).forEach { game ->
                         GameRow(game, onClick = { onSelect(game.system) })
@@ -246,8 +281,8 @@ private fun HomeScreen(systems: List<String>, games: List<Game>, onSelect: (Stri
 @Composable
 private fun SectionHeading(title: String, subtitle: String) {
     Column(Modifier.padding(horizontal = 20.dp)) {
-        Text(title, color = White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
-        Text(subtitle, color = Muted, fontSize = 11.sp)
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp)
+        Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
     }
 }
 
@@ -262,9 +297,9 @@ private fun SystemCard(system: String, count: Int, onClick: () -> Unit) {
             SystemArtwork(system, Modifier.size(106.dp))
         }
         Spacer(Modifier.height(8.dp))
-        Text(system.uppercase(), color = White, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(system.uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(3.dp))
-        Text("$count JUEGOS  ·  ABRIR  ›", color = Color.White.copy(alpha = .72f), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
+        Text("$count JUEGOS  ·  ABRIR  ›", color = Color.MaterialTheme.colorScheme.onSurface.copy(alpha = .72f), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
     }
 }
 
@@ -280,30 +315,30 @@ private fun LibraryScreen(
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(118.dp).clip(RoundedCornerShape(20.dp))) {
             Canvas(Modifier.fillMaxSize()) {
                 drawRect(Brush.linearGradient(systemPalette(system)))
-                drawCircle(Color.White.copy(alpha = .10f), size.minDimension * .8f, Offset(size.width * .88f, size.height * .15f))
+                drawCircle(Color.MaterialTheme.colorScheme.onSurface.copy(alpha = .10f), size.minDimension * .8f, Offset(size.width * .88f, size.height * .15f))
             }
             Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 SystemArtwork(system, Modifier.size(94.dp))
                 Spacer(Modifier.width(16.dp))
                 Column {
-                    Text(system.uppercase(), color = White, fontSize = 19.sp, fontWeight = FontWeight.Black)
-                    Text("${games.size} JUEGOS EN LA BIBLIOTECA", color = Color.White.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 1.sp)
+                    Text(system.uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Text("${games.size} JUEGOS EN LA BIBLIOTECA", color = Color.MaterialTheme.colorScheme.onSurface.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 1.sp)
                 }
             }
         }
         Spacer(Modifier.height(16.dp))
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(13.dp)).background(Panel).padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("⌕", color = Lime, fontSize = 22.sp)
+            Text("⌕", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp)
             Spacer(Modifier.width(9.dp))
             BasicTextField(
                 value = query, onValueChange = onQuery, singleLine = true,
                 modifier = Modifier.weight(1f),
-                textStyle = androidx.compose.ui.text.TextStyle(color = White, fontSize = 14.sp),
+                textStyle = androidx.compose.ui.text.TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
                 decorationBox = { inner ->
-                    if (query.isEmpty()) Text("Buscar juego…", color = Muted, fontSize = 14.sp)
+                    if (query.isEmpty()) Text("Buscar juego…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                     inner()
                 }
             )
@@ -311,7 +346,7 @@ private fun LibraryScreen(
         Spacer(Modifier.height(13.dp))
         if (games.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(if (query.isBlank()) "Todavía no hay juegos en este sistema." else "No hay resultados para «$query».", color = Muted)
+                Text(if (query.isBlank()) "Todavía no hay juegos en este sistema." else "No hay resultados para «$query».", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             LazyColumn(
@@ -328,19 +363,19 @@ private fun LibraryScreen(
 private fun GameRow(game: Game, onClick: () -> Unit, playable: Boolean = false) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
-            .background(Panel).clickable(onClick = onClick).padding(10.dp),
+            .background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         GameCover(game, Modifier.size(width = 57.dp, height = 68.dp))
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
-            Text(game.title, color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(game.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text(game.system, color = Muted, fontSize = 10.sp)
+            Text(game.system, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
             Spacer(Modifier.height(5.dp))
-            Text(if (playable) "TOCA PARA JUGAR" else "EN TU BIBLIOTECA", color = Lime, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(if (playable) "TOCA PARA JUGAR" else "EN TU BIBLIOTECA", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
-        Text(if (playable) "▶" else "›", color = Lime, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text(if (playable) "▶" else "›", color = MaterialTheme.colorScheme.primary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(5.dp))
     }
 }
@@ -350,22 +385,26 @@ private fun GameCover(game: Game, modifier: Modifier = Modifier) {
     val colors = systemPalette(game.system)
     Box(modifier.clip(RoundedCornerShape(9.dp)).background(Brush.verticalGradient(colors)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(Color.White.copy(alpha = .10f), size.minDimension * .43f, Offset(size.width * .78f, size.height * .22f))
+            drawCircle(Color.MaterialTheme.colorScheme.onSurface.copy(alpha = .10f), size.minDimension * .43f, Offset(size.width * .78f, size.height * .22f))
             drawRoundRect(Color.Black.copy(alpha = .18f), topLeft = Offset(size.width * .12f, size.height * .12f), size = Size(size.width * .76f, size.height * .76f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()), style = Stroke(1.dp.toPx()))
         }
-        Text(game.title.take(1).uppercase(), color = White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+        Text(game.title.take(1).uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 26.sp, fontWeight = FontWeight.Black)
+        boxArtUrl(game)?.let { url ->
+            AsyncImage(model = url, contentDescription = "Carátula de " + game.title,
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
+        }
     }
 }
 
 @Composable
 private fun EmptyLibrary() {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(18.dp)).background(Panel).padding(25.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface).padding(25.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("＋", color = Lime, fontSize = 35.sp)
-        Text("Tu colección está vacía", color = White, fontWeight = FontWeight.Bold)
-        Text("Añade tus ROMs con el botón de arriba.", color = Muted, fontSize = 12.sp)
+        Text("＋", color = MaterialTheme.colorScheme.primary, fontSize = 35.sp)
+        Text("Tu colección está vacía", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        Text("Añade tus ROMs con el botón de arriba.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     }
 }
 
@@ -385,8 +424,8 @@ private fun SystemArtwork(system: String, modifier: Modifier = Modifier) {
         } else {
             drawRoundRect(colors.first(), Offset(w * .10f, h * .30f), Size(w * .80f, h * .40f), androidx.compose.ui.geometry.CornerRadius(w * .13f))
             drawCircle(Color(0xFF1B2330), w * .10f, Offset(w * .31f, h * .50f))
-            drawLine(Color.White, Offset(w * .31f, h * .42f), Offset(w * .31f, h * .58f), w * .035f)
-            drawLine(Color.White, Offset(w * .23f, h * .50f), Offset(w * .39f, h * .50f), w * .035f)
+            drawLine(Color.MaterialTheme.colorScheme.onSurface, Offset(w * .31f, h * .42f), Offset(w * .31f, h * .58f), w * .035f)
+            drawLine(Color.MaterialTheme.colorScheme.onSurface, Offset(w * .23f, h * .50f), Offset(w * .39f, h * .50f), w * .035f)
             drawCircle(Color(0xFF1B2330), w * .065f, Offset(w * .68f, h * .44f))
             drawCircle(Color(0xFF1B2330), w * .065f, Offset(w * .76f, h * .56f))
         }
@@ -408,4 +447,31 @@ private fun systemPalette(system: String): List<Color> = when (system) {
     "Atari 2600" -> listOf(Color(0xFFE0A64E), Color(0xFF51402A))
     "Atari Lynx" -> listOf(Color(0xFF6CB98F), Color(0xFF294B3A))
     else -> listOf(Color(0xFFD58A50), Color(0xFF4D3529))
+}
+
+private fun paletteForTheme(name: String): androidx.compose.material3.ColorScheme = when (name) {
+    "EpicAeolus" -> darkColorScheme(background = Color(0xFF09090D), surface = Color(0xFF17151F), surfaceVariant = Color(0xFF25212F), primary = Color(0xFFB58AE8), secondary = Color(0xFF7F5AA8), onSurface = Color(0xFFF5F1FA), onBackground = Color(0xFFF5F1FA), onSurfaceVariant = Color(0xFFB5AABD))
+    "R36S Classic" -> darkColorScheme(background = Color(0xFF10150F), surface = Color(0xFF1C2619), surfaceVariant = Color(0xFF293724), primary = Color(0xFFB8D66B), secondary = Color(0xFF78964A), onSurface = Color(0xFFF3F5E9), onBackground = Color(0xFFF3F5E9), onSurfaceVariant = Color(0xFFB1BBA5))
+    else -> darkColorScheme(background = Color(0xFF111318), surface = Color(0xFF1D2028), surfaceVariant = Color(0xFF292D37), primary = Color(0xFFE0B66D), secondary = Color(0xFF9B8052), onSurface = Color(0xFFF7F2E9), onBackground = Color(0xFFF7F2E9), onSurfaceVariant = Color(0xFFB7B0A4))
+}
+
+private fun boxArtUrl(game: Game): String? {
+    val repository = when (game.system) {
+        "NES" -> "Nintendo_-_Nintendo_Entertainment_System"
+        "SNES" -> "Nintendo_-_Super_Nintendo_Entertainment_System"
+        "Game Boy" -> "Nintendo_-_Game_Boy"
+        "Game Boy Color" -> "Nintendo_-_Game_Boy_Color"
+        "Game Boy Advance" -> "Nintendo_-_Game_Boy_Advance"
+        "Nintendo 64" -> "Nintendo_-_Nintendo_64"
+        "Nintendo DS" -> "Nintendo_-_Nintendo_DS"
+        "Nintendo 3DS" -> "Nintendo_-_Nintendo_3DS"
+        "Nintendo GameCube / Wii" -> "Nintendo_-_GameCube"
+        "PlayStation" -> "Sony_-_PlayStation"
+        "Atari 2600" -> "Atari_-_2600"
+        "Atari Lynx" -> "Atari_-_Lynx"
+        "Arcade" -> "MAME"
+        else -> return null
+    }
+    val safeTitle = game.title.replace(Regex("[&*/:?\\\\|]"), "_")
+    return "https://raw.githubusercontent.com/libretro-thumbnails/" + repository + "/master/Named_Boxarts/" + Uri.encode(safeTitle) + ".png"
 }
