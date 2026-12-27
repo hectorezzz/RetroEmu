@@ -212,7 +212,7 @@ private fun TopBar(selected: String?, totalGames: Int, onBack: () -> Unit, onAdd
         }
         IconButton(onClick = onTheme) { Icon(Icons.Default.Palette, "Cambiar tema", tint = MaterialTheme.colorScheme.primary) }
         Spacer(Modifier.width(4.dp))
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(43.dp).clickable(onClick = onAdd))
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(43.dp).clickable(onClick = onAdd)) {
             Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Add, "Añadir ROMs", tint = MaterialTheme.colorScheme.background) }
         }
     }
@@ -299,7 +299,7 @@ private fun SystemCard(system: String, count: Int, onClick: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text(system.uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(3.dp))
-        Text("$count JUEGOS  ·  ABRIR  ›", color = Color.MaterialTheme.colorScheme.onSurface.copy(alpha = .72f), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
+        Text("$count JUEGOS  ·  ABRIR  ›", color = MaterialTheme.colorScheme.onSurface.copy(alpha = .72f), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
     }
 }
 
@@ -315,14 +315,14 @@ private fun LibraryScreen(
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(118.dp).clip(RoundedCornerShape(20.dp))) {
             Canvas(Modifier.fillMaxSize()) {
                 drawRect(Brush.linearGradient(systemPalette(system)))
-                drawCircle(Color.MaterialTheme.colorScheme.onSurface.copy(alpha = .10f), size.minDimension * .8f, Offset(size.width * .88f, size.height * .15f))
+                drawCircle(MaterialTheme.colorScheme.onSurface.copy(alpha = .10f), size.minDimension * .8f, Offset(size.width * .88f, size.height * .15f))
             }
             Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 SystemArtwork(system, Modifier.size(94.dp))
                 Spacer(Modifier.width(16.dp))
                 Column {
                     Text(system.uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Black)
-                    Text("${games.size} JUEGOS EN LA BIBLIOTECA", color = Color.MaterialTheme.colorScheme.onSurface.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 1.sp)
+                    Text("${games.size} JUEGOS EN LA BIBLIOTECA", color = MaterialTheme.colorScheme.onSurface.copy(alpha = .75f), fontSize = 10.sp, letterSpacing = 1.sp)
                 }
             }
         }
@@ -385,7 +385,7 @@ private fun GameCover(game: Game, modifier: Modifier = Modifier) {
     val colors = systemPalette(game.system)
     Box(modifier.clip(RoundedCornerShape(9.dp)).background(Brush.verticalGradient(colors)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(Color.MaterialTheme.colorScheme.onSurface.copy(alpha = .10f), size.minDimension * .43f, Offset(size.width * .78f, size.height * .22f))
+            drawCircle(MaterialTheme.colorScheme.onSurface.copy(alpha = .10f), size.minDimension * .43f, Offset(size.width * .78f, size.height * .22f))
             drawRoundRect(Color.Black.copy(alpha = .18f), topLeft = Offset(size.width * .12f, size.height * .12f), size = Size(size.width * .76f, size.height * .76f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()), style = Stroke(1.dp.toPx()))
         }
         Text(game.title.take(1).uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 26.sp, fontWeight = FontWeight.Black)
@@ -424,8 +424,8 @@ private fun SystemArtwork(system: String, modifier: Modifier = Modifier) {
         } else {
             drawRoundRect(colors.first(), Offset(w * .10f, h * .30f), Size(w * .80f, h * .40f), androidx.compose.ui.geometry.CornerRadius(w * .13f))
             drawCircle(Color(0xFF1B2330), w * .10f, Offset(w * .31f, h * .50f))
-            drawLine(Color.MaterialTheme.colorScheme.onSurface, Offset(w * .31f, h * .42f), Offset(w * .31f, h * .58f), w * .035f)
-            drawLine(Color.MaterialTheme.colorScheme.onSurface, Offset(w * .23f, h * .50f), Offset(w * .39f, h * .50f), w * .035f)
+            drawLine(MaterialTheme.colorScheme.onSurface, Offset(w * .31f, h * .42f), Offset(w * .31f, h * .58f), w * .035f)
+            drawLine(MaterialTheme.colorScheme.onSurface, Offset(w * .23f, h * .50f), Offset(w * .39f, h * .50f), w * .035f)
             drawCircle(Color(0xFF1B2330), w * .065f, Offset(w * .68f, h * .44f))
             drawCircle(Color(0xFF1B2330), w * .065f, Offset(w * .76f, h * .56f))
         }
