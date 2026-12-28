@@ -82,13 +82,20 @@ class MainActivity : ComponentActivity() {
                 val games = remember(refresh) { GameLibrary.read(this) }
                 val systems = remember(games) {
                     (listOf(
-                        "NES", "SNES", "Game Boy", "Game Boy Color", "Game Boy Advance",
-                        "Nintendo 64", "Nintendo DS", "PlayStation", "Atari 2600",
-                        "Atari Lynx", "Arcade"
+                        "Nintendo Entertainment System", "Super Nintendo", "Game Boy", "Game Boy Color",
+                        "Game Boy Advance", "Nintendo 64", "Nintendo DS", "Azahar · Nintendo 3DS",
+                        "Virtual Boy", "PlayStation / PS1", "PlayStation Portable",
+                        "Mega Drive / Genesis", "Sega CD / Mega-CD", "Game Gear", "Master System",
+                        "Mega Drive 32X", "Sega Saturn", "3DO Interactive Multiplayer",
+                        "Arcade / FinalBurn Neo", "MAME 2003", "Atari 2600", "Atari 5200",
+                        "Atari 7800", "Atari Jaguar", "Atari Lynx", "ColecoVision",
+                        "Commodore 64", "Commodore 128", "Commodore Amiga", "Commodore PET",
+                        "Commodore Plus/4", "Commodore VIC-20", "PC Engine / TurboGrafx-16",
+                        "PC-FX", "Neo Geo Pocket", "WonderSwan / Color", "MS-DOS / PC"
                     ) + games.map { it.system }).distinct()
                 }
                 val visibleGames = remember(games, selected, query) {
-                    games.filter { (selected == null || it.system == selected) &&
+                    games.filter { (selected == null || systemMatches(it.system, selected)) &&
                         it.title.contains(query, ignoreCase = true) }
                 }
 
@@ -295,28 +302,71 @@ private fun HomeScreen(
     }
 }
 
-private fun systemMaker(system: String): String = when (system) {
-    "NES", "SNES", "Game Boy", "Game Boy Color", "Game Boy Advance", "Nintendo 64", "Nintendo DS" -> "Nintendo"
-    "PlayStation" -> "Sony"
-    "Atari 2600", "Atari Lynx" -> "Atari"
-    "Arcade" -> "Arcade"
+private fun systemMaker(system: String): String = when {
+    system.startsWith("Nintendo") || system in listOf("Super Nintendo", "Game Boy", "Game Boy Color", "Game Boy Advance", "Virtual Boy") -> "Nintendo"
+    system.startsWith("PlayStation") -> "Sony"
+    system.contains("Sega") || system in listOf("Mega Drive / Genesis", "Game Gear", "Master System", "Mega Drive 32X") -> "Sega"
+    system.startsWith("Atari") -> "Atari"
+    system.startsWith("Commodore") -> "Commodore"
+    system.contains("Arcade") || system == "MAME 2003" -> "Arcade"
+    system.contains("NEC") || system.startsWith("PC Engine") || system == "PC-FX" -> "NEC"
+    system.contains("Neo Geo") -> "SNK"
+    system.contains("WonderSwan") -> "Bandai"
+    system.contains("3DO") -> "Panasonic · 3DO"
+    system.contains("MS-DOS") -> "PC"
     else -> "Retro gaming"
+}
+
+private fun systemMatches(gameSystem: String, selected: String): Boolean {
+    val aliases = when (selected) {
+        "Nintendo Entertainment System" -> setOf("NES", "Nintendo Entertainment System")
+        "Super Nintendo" -> setOf("SNES", "Super Nintendo")
+        "PlayStation / PS1" -> setOf("PlayStation", "PS1", "PlayStation / PS1")
+        "Mega Drive / Genesis" -> setOf("Mega Drive", "Genesis", "Mega Drive / Genesis")
+        "Arcade / FinalBurn Neo", "MAME 2003" -> setOf("Arcade", "MAME", "Arcade / FinalBurn Neo", "MAME 2003")
+        else -> setOf(selected)
+    }
+    return gameSystem in aliases
 }
 
 private fun consoleImageUrl(system: String): String? {
     val file = when (system) {
-        "NES" -> "NES-Console-Set.png"
-        "SNES" -> "SNES-Mod1-Console-Set.png"
+        "Nintendo Entertainment System" -> "NES-Console-Set.png"
+        "Super Nintendo" -> "SNES-Mod1-Console-Set.png"
         "Game Boy" -> "Game Boy Play It Loud! Transparent American Edition.png"
         "Game Boy Color" -> "Nintendo-Game-Boy-Color-FL.png"
         "Game Boy Advance" -> "GameBoyAdvance-transparent.png"
         "Nintendo 64" -> "N64-Console-Set.png"
         "Nintendo DS" -> "Nintendo-DS-Fat-Blue.png"
-        "Nintendo 3DS" -> "Nintendo-3DS-AquaOpen.png"
-        "PlayStation" -> "PlayStationConsole bkg-transparent.png"
+        "Azahar · Nintendo 3DS" -> "Nintendo-3DS-AquaOpen.png"
+        "Virtual Boy" -> "Virtual-Boy-Set.png"
+        "PlayStation / PS1" -> "PlayStationConsole bkg-transparent.png"
+        "PlayStation Portable" -> "PSP-1000.png"
+        "Mega Drive / Genesis" -> "Sega-Mega-Drive-JP-Mk1-Console-Set.png"
+        "Sega CD / Mega-CD" -> "MegaCD.png"
+        "Game Gear" -> "Sega-Game-Gear-WB.png"
+        "Master System" -> "Sega-Master-System-Set.png"
+        "Mega Drive 32X" -> "Sega 32x No BG.png"
+        "Sega Saturn" -> "Sega-Saturn-Console-Set-Mk1.png"
+        "3DO Interactive Multiplayer" -> "3DO-FZ-1-Console-FL.png"
+        "Arcade / FinalBurn Neo", "MAME 2003" -> "Pong cabinet - 320846208 - axeldeviaje.png"
         "Atari 2600" -> "Atari-2600-Jr-FL.png"
+        "Atari 5200" -> "Atari 5200.png"
         "Atari 7800" -> "Atari-7800-Console-Set.png"
+        "Atari Jaguar" -> "Atari-Jaguar-Console-Set.png"
         "Atari Lynx" -> "Atari-Lynx-I-Handheld.png"
+        "ColecoVision" -> "ColecoVision-wController-L.png"
+        "Commodore 64" -> "Commodore64.png"
+        "Commodore 128" -> "Commodore-128.png"
+        "Commodore Amiga" -> "Amiga500 system.jpg"
+        "Commodore PET" -> "Commodore 2001 Series-IMG 0448b.png"
+        "Commodore Plus/4" -> "Commodore Plus 4 Knurri.png"
+        "Commodore VIC-20" -> "Commodore-VIC-20-FL.png"
+        "PC Engine / TurboGrafx-16" -> "NEC-PC-Engine-Console-FL.png"
+        "PC-FX" -> "PC-FX-Console-Set.png"
+        "Neo Geo Pocket" -> "Neo-Geo-Pocket-Color-Anthra-Left.png"
+        "WonderSwan / Color" -> "WonderSwan-Black-Left.png"
+        "MS-DOS / PC" -> "IBM PC 5150.jpg"
         else -> null
     } ?: return null
     return "https://commons.wikimedia.org/wiki/Special:FilePath/" + Uri.encode(file)
@@ -456,22 +506,14 @@ private fun EmptyLibrary() {
 
 @Composable
 private fun SystemArtwork(system: String, modifier: Modifier = Modifier) {
-    val artwork = when (system) {
-        "NES" -> R.drawable.retroemu_nes
-        "SNES" -> R.drawable.retroemu_snes
-        "Game Boy" -> R.drawable.retroemu_gb
-        "Game Boy Color" -> R.drawable.retroemu_gbc
-        "Game Boy Advance" -> R.drawable.retroemu_gba
-        "Nintendo 64" -> R.drawable.retroemu_n64
-        "Nintendo DS" -> R.drawable.retroemu_nds
-        "PlayStation" -> R.drawable.retroemu_psx
-        "Atari 2600" -> R.drawable.retroemu_atari2600
-        "Atari Lynx" -> R.drawable.retroemu_atarilynx
-        "Arcade" -> R.drawable.retroemu_arcade
-        else -> 0
-    }
-    if (artwork != 0) {
-        Image(painter = painterResource(artwork), contentDescription = system, modifier = modifier, contentScale = ContentScale.Fit)
+    val url = consoleImageUrl(system)
+    if (url != null) {
+        AsyncImage(
+            model = url,
+            contentDescription = system,
+            modifier = modifier,
+            contentScale = ContentScale.Fit
+        )
     } else {
         val colors = systemPalette(system)
         Canvas(modifier) {
