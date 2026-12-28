@@ -78,7 +78,13 @@ class MainActivity : ComponentActivity() {
                 var showThemes by remember { mutableStateOf(false) }
                 var query by remember { mutableStateOf("") }
                 val games = remember(refresh) { GameLibrary.read(this) }
-                val systems = remember(games) { games.map { it.system }.distinct().sorted() }
+                val systems = remember(games) {
+                    (listOf(
+                        "NES", "SNES", "Game Boy", "Game Boy Color", "Game Boy Advance",
+                        "Nintendo 64", "Nintendo DS", "PlayStation", "Atari 2600",
+                        "Atari Lynx", "Arcade"
+                    ) + games.map { it.system }).distinct()
+                }
                 val visibleGames = remember(games, selected, query) {
                     games.filter { (selected == null || it.system == selected) &&
                         it.title.contains(query, ignoreCase = true) }
