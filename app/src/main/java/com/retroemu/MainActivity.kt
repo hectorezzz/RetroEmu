@@ -370,10 +370,11 @@ private fun LibraryScreen(
     onLaunch: (Game) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
+        val bannerTint = MaterialTheme.colorScheme.onSurface
         Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(118.dp).clip(RoundedCornerShape(20.dp))) {
             Canvas(Modifier.fillMaxSize()) {
                 drawRect(Brush.linearGradient(systemPalette(system)))
-                drawCircle(MaterialTheme.colorScheme.onSurface.copy(alpha = .10f), size.minDimension * .8f, Offset(size.width * .88f, size.height * .15f))
+                drawCircle(bannerTint.copy(alpha = .10f), size.minDimension * .8f, Offset(size.width * .88f, size.height * .15f))
             }
             Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 SystemArtwork(system, Modifier.size(94.dp))
@@ -441,9 +442,10 @@ private fun GameRow(game: Game, onClick: () -> Unit, playable: Boolean = false) 
 @Composable
 private fun GameCover(game: Game, modifier: Modifier = Modifier) {
     val colors = systemPalette(game.system)
+    val coverTint = MaterialTheme.colorScheme.onSurface
     Box(modifier.clip(RoundedCornerShape(9.dp)).background(Brush.verticalGradient(colors)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(MaterialTheme.colorScheme.onSurface.copy(alpha = .10f), size.minDimension * .43f, Offset(size.width * .78f, size.height * .22f))
+            drawCircle(coverTint.copy(alpha = .10f), size.minDimension * .43f, Offset(size.width * .78f, size.height * .22f))
             drawRoundRect(Color.Black.copy(alpha = .18f), topLeft = Offset(size.width * .12f, size.height * .12f), size = Size(size.width * .76f, size.height * .76f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()), style = Stroke(1.dp.toPx()))
         }
         Text(game.title.take(1).uppercase(), color = MaterialTheme.colorScheme.onSurface, fontSize = 26.sp, fontWeight = FontWeight.Black)
@@ -469,6 +471,7 @@ private fun EmptyLibrary() {
 @Composable
 private fun SystemArtwork(system: String, modifier: Modifier = Modifier) {
     val colors = systemPalette(system)
+    val artworkTint = MaterialTheme.colorScheme.onSurface
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -482,8 +485,8 @@ private fun SystemArtwork(system: String, modifier: Modifier = Modifier) {
         } else {
             drawRoundRect(colors.first(), Offset(w * .10f, h * .30f), Size(w * .80f, h * .40f), androidx.compose.ui.geometry.CornerRadius(w * .13f))
             drawCircle(Color(0xFF1B2330), w * .10f, Offset(w * .31f, h * .50f))
-            drawLine(MaterialTheme.colorScheme.onSurface, Offset(w * .31f, h * .42f), Offset(w * .31f, h * .58f), w * .035f)
-            drawLine(MaterialTheme.colorScheme.onSurface, Offset(w * .23f, h * .50f), Offset(w * .39f, h * .50f), w * .035f)
+            drawLine(artworkTint, Offset(w * .31f, h * .42f), Offset(w * .31f, h * .58f), w * .035f)
+            drawLine(artworkTint, Offset(w * .23f, h * .50f), Offset(w * .39f, h * .50f), w * .035f)
             drawCircle(Color(0xFF1B2330), w * .065f, Offset(w * .68f, h * .44f))
             drawCircle(Color(0xFF1B2330), w * .065f, Offset(w * .76f, h * .56f))
         }
