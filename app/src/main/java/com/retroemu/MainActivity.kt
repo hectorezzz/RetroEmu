@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -25,6 +26,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Palette
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -92,20 +94,21 @@ class MainActivity : ComponentActivity() {
 
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     Column(Modifier.fillMaxSize()) {
-                        TopBar(
-                            selected = selected,
-                            totalGames = games.size,
-                            onBack = { selected = null; query = "" },
-                            onAdd = { showImport = true },
-                            onTheme = { showThemes = true }
-                        )
                         if (selected == null) {
                             HomeScreen(
                                 systems = systems,
                                 games = games,
-                                onSelect = { selected = it }
+                                onSelect = { selected = it },
+                                onAdd = { showImport = true }
                             )
                         } else {
+                            TopBar(
+                                selected = selected,
+                                totalGames = games.size,
+                                onBack = { selected = null; query = "" },
+                                onAdd = { showImport = true },
+                                onTheme = { showThemes = true }
+                            )
                             LibraryScreen(
                                 system = selected!!,
                                 games = visibleGames,
@@ -227,21 +230,21 @@ private fun TopBar(selected: String?, totalGames: Int, onBack: () -> Unit, onAdd
 }
 
 @Composable
-private fun HomeScreen(systems: List<String>, games: List<Game>, onSelect: (String) -> Unit) {
+private fun HomeScreen(
+    systems: List<String>,
+    games: List<Game>,
+    onSelect: (String) -> Unit,
+    onAdd: () -> Unit
+) {
     var index by remember(systems) { mutableIntStateOf(0) }
     val system = systems.getOrNull(index)
-    val count = games.count { it.system == system }
-
     if (system == null) {
-        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-            EmptyLibrary()
-        }
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) { EmptyLibrary() }
         return
     }
-
+    val count = games.count { it.system == system }
     Box(
-        Modifier.fillMaxSize()
-            .background(Color.Black)
+        Modifier.fillMaxSize().background(Color.Black)
             .pointerInput(systems, index) {
                 var drag = 0f
                 detectHorizontalDragGestures(
@@ -255,63 +258,49 @@ private fun HomeScreen(systems: List<String>, games: List<Game>, onSelect: (Stri
             }
     ) {
         Row(
-            Modifier.align(Alignment.CenterStart).padding(start = 4.dp)
-                .size(width = 48.dp, height = 88.dp)
-                .clip(RoundedCornerShape(12.dp))
+            Modifier.align(Alignment.CenterStart).padding(start = 10.dp).size(width = 54.dp, height = 80.dp)
                 .clickable { index = (index - 1 + systems.size) % systems.size },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Text("‹", color = Color.White.copy(alpha = .55f), fontSize = 48.sp, fontWeight = FontWeight.Light)
-        }
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
+        ) { Text("‹", color = Color(0xFF777777), fontSize = 42.sp, fontWeight = FontWeight.Light) }
         Row(
-            Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)
-                .size(width = 48.dp, height = 88.dp)
-                .clip(RoundedCornerShape(12.dp))
+            Modifier.align(Alignment.CenterEnd).padding(end = 10.dp).size(width = 54.dp, height = 80.dp)
                 .clickable { index = (index + 1) % systems.size },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Text("›", color = Color.White.copy(alpha = .55f), fontSize = 48.sp, fontWeight = FontWeight.Light)
-        }
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
+        ) { Text("›", color = Color(0xFF777777), fontSize = 42.sp, fontWeight = FontWeight.Light) }
 
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 54.dp, vertical = 12.dp)
+            Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 18.dp, bottom = 54.dp)
                 .clickable { onSelect(system) },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(
-                Modifier.fillMaxWidth().weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                // Ilustraciones vectoriales incluidas en la app: no requieren Internet.
-                SystemArtwork(system, Modifier.fillMaxWidth(.78f).fillMaxHeight(.68f))
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                SystemArtwork(system, Modifier.fillMaxWidth(.88f).fillMaxHeight(.88f))
             }
-            Text(
-                system,
-                color = Color(0xFFF7F7F7),
-                fontSize = 27.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-.6).sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Text(
-                "TOCA PARA ABRIR TU BIBLIOTECA",
-                color = Color(0xFF777777),
-                fontSize = 10.sp,
-                letterSpacing = 1.8.sp,
-                modifier = Modifier.padding(top = 17.dp)
-            )
-            Text(
-                "${count} JUEGOS     ·     ${index + 1} / ${systems.size}",
-                color = Color(0xFF555555),
-                fontSize = 10.sp,
-                letterSpacing = 1.5.sp,
-                modifier = Modifier.padding(top = 20.dp, bottom = 10.dp)
-            )
+            Text(system, color = Color(0xFFF7F7F7), fontSize = 25.sp, fontWeight = FontWeight.Bold,
+                letterSpacing = (-.7).sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(systemMaker(system).uppercase(), color = Color(0xFF888888), fontSize = 12.sp,
+                letterSpacing = 2.sp, modifier = Modifier.padding(top = 8.dp))
+            Text("TOCA PARA ELEGIR TU ROM", color = Color(0xFF686868), fontSize = 11.sp,
+                letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 25.dp))
+        }
+        Text(
+            "${(index + 1).toString().padStart(2, '0')} / ${systems.size.toString().padStart(2, '0')}   ·   $count JUEGOS",
+            color = Color(0xFF656565), fontSize = 11.sp, letterSpacing = 2.sp,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp)
+        )
+        IconButton(onClick = onAdd, modifier = Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 7.dp).size(42.dp)) {
+            Icon(Icons.Default.Add, contentDescription = "Añadir ROMs", tint = Color(0xFF777777))
         }
     }
+}
+
+private fun systemMaker(system: String): String = when (system) {
+    "NES", "SNES", "Game Boy", "Game Boy Color", "Game Boy Advance", "Nintendo 64", "Nintendo DS" -> "Nintendo"
+    "PlayStation" -> "Sony"
+    "Atari 2600", "Atari Lynx" -> "Atari"
+    "Arcade" -> "Arcade"
+    else -> "Retro gaming"
 }
 
 private fun consoleImageUrl(system: String): String? {
@@ -467,25 +456,29 @@ private fun EmptyLibrary() {
 
 @Composable
 private fun SystemArtwork(system: String, modifier: Modifier = Modifier) {
-    val colors = systemPalette(system)
-    val artworkTint = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        val handheld = system.contains("Boy") || system.contains("DS") || system.contains("Lynx") || system.contains("3DS")
-        drawCircle(colors.first().copy(alpha = .20f), w * .46f, Offset(w * .5f, h * .5f))
-        if (handheld) {
-            drawRoundRect(colors.first(), Offset(w * .30f, h * .08f), Size(w * .40f, h * .84f), androidx.compose.ui.geometry.CornerRadius(w * .09f))
-            drawRoundRect(Color(0xFF111722), Offset(w * .36f, h * .19f), Size(w * .28f, h * .28f), androidx.compose.ui.geometry.CornerRadius(w * .025f))
-            drawCircle(Color(0xFF202633), w * .045f, Offset(w * .43f, h * .69f))
-            drawCircle(Color(0xFF202633), w * .045f, Offset(w * .57f, h * .69f))
-        } else {
+    val artwork = when (system) {
+        "NES" -> R.drawable.retroemu_nes
+        "SNES" -> R.drawable.retroemu_snes
+        "Game Boy" -> R.drawable.retroemu_gb
+        "Game Boy Color" -> R.drawable.retroemu_gbc
+        "Game Boy Advance" -> R.drawable.retroemu_gba
+        "Nintendo 64" -> R.drawable.retroemu_n64
+        "Nintendo DS" -> R.drawable.retroemu_nds
+        "PlayStation" -> R.drawable.retroemu_psx
+        "Atari 2600" -> R.drawable.retroemu_atari2600
+        "Atari Lynx" -> R.drawable.retroemu_atarilynx
+        "Arcade" -> R.drawable.retroemu_arcade
+        else -> 0
+    }
+    if (artwork != 0) {
+        Image(painter = painterResource(artwork), contentDescription = system, modifier = modifier, contentScale = ContentScale.Fit)
+    } else {
+        val colors = systemPalette(system)
+        Canvas(modifier) {
+            val w = size.width
+            val h = size.height
+            drawCircle(colors.first().copy(alpha = .20f), w * .46f, Offset(w * .5f, h * .5f))
             drawRoundRect(colors.first(), Offset(w * .10f, h * .30f), Size(w * .80f, h * .40f), androidx.compose.ui.geometry.CornerRadius(w * .13f))
-            drawCircle(Color(0xFF1B2330), w * .10f, Offset(w * .31f, h * .50f))
-            drawLine(artworkTint, Offset(w * .31f, h * .42f), Offset(w * .31f, h * .58f), w * .035f)
-            drawLine(artworkTint, Offset(w * .23f, h * .50f), Offset(w * .39f, h * .50f), w * .035f)
-            drawCircle(Color(0xFF1B2330), w * .065f, Offset(w * .68f, h * .44f))
-            drawCircle(Color(0xFF1B2330), w * .065f, Offset(w * .76f, h * .56f))
         }
     }
 }
