@@ -285,17 +285,8 @@ private fun HomeScreen(systems: List<String>, games: List<Game>, onSelect: (Stri
                 Modifier.fillMaxWidth().weight(1f),
                 contentAlignment = Alignment.Center
             ) {
-                val image = consoleImageUrl(system)
-                if (image != null) {
-                    AsyncImage(
-                        model = image,
-                        contentDescription = system,
-                        modifier = Modifier.fillMaxWidth().fillMaxHeight(.88f),
-                        contentScale = ContentScale.Fit
-                    )
-                } else {
-                    SystemArtwork(system, Modifier.fillMaxWidth(.78f).fillMaxHeight(.68f))
-                }
+                // Ilustraciones vectoriales incluidas en la app: no requieren Internet.
+                SystemArtwork(system, Modifier.fillMaxWidth(.78f).fillMaxHeight(.68f))
             }
             Text(
                 system,
