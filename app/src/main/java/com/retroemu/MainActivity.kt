@@ -329,47 +329,44 @@ private fun systemMatches(gameSystem: String, selected: String): Boolean {
     return gameSystem in aliases
 }
 
-private fun consoleImageUrl(system: String): String? {
-    val file = when (system) {
-        "Nintendo Entertainment System" -> "NES-Console-Set.png"
-        "Super Nintendo" -> "SNES-Mod1-Console-Set.png"
-        "Game Boy" -> "Game Boy Play It Loud! Transparent American Edition.png"
-        "Game Boy Color" -> "Nintendo-Game-Boy-Color-FL.png"
-        "Game Boy Advance" -> "GameBoyAdvance-transparent.png"
-        "Nintendo 64" -> "N64-Console-Set.png"
-        "Nintendo DS" -> "Nintendo-DS-Fat-Blue.png"
-        "Azahar · Nintendo 3DS" -> "Nintendo-3DS-AquaOpen.png"
-        "Virtual Boy" -> "Virtual-Boy-Set.png"
-        "PlayStation / PS1" -> "PlayStationConsole bkg-transparent.png"
-        "PlayStation Portable" -> "PSP-1000.png"
-        "Mega Drive / Genesis" -> "Sega-Mega-Drive-JP-Mk1-Console-Set.png"
-        "Sega CD / Mega-CD" -> "MegaCD.png"
-        "Game Gear" -> "Sega-Game-Gear-WB.png"
-        "Master System" -> "Sega-Master-System-Set.png"
-        "Mega Drive 32X" -> "Sega 32x No BG.png"
-        "Sega Saturn" -> "Sega-Saturn-Console-Set-Mk1.png"
-        "3DO Interactive Multiplayer" -> "3DO-FZ-1-Console-FL.png"
-        "Arcade / FinalBurn Neo", "MAME 2003" -> "Pong cabinet - 320846208 - axeldeviaje.png"
-        "Atari 2600" -> "Atari-2600-Jr-FL.png"
-        "Atari 5200" -> "Atari 5200.png"
-        "Atari 7800" -> "Atari-7800-Console-Set.png"
-        "Atari Jaguar" -> "Atari-Jaguar-Console-Set.png"
-        "Atari Lynx" -> "Atari-Lynx-I-Handheld.png"
-        "ColecoVision" -> "ColecoVision-wController-L.png"
-        "Commodore 64" -> "Commodore64.png"
-        "Commodore 128" -> "Commodore-128.png"
-        "Commodore Amiga" -> "Amiga500 system.jpg"
-        "Commodore PET" -> "Commodore 2001 Series-IMG 0448b.png"
-        "Commodore Plus/4" -> "Commodore Plus 4 Knurri.png"
-        "Commodore VIC-20" -> "Commodore-VIC-20-FL.png"
-        "PC Engine / TurboGrafx-16" -> "NEC-PC-Engine-Console-FL.png"
-        "PC-FX" -> "PC-FX-Console-Set.png"
-        "Neo Geo Pocket" -> "Neo-Geo-Pocket-Color-Anthra-Left.png"
-        "WonderSwan / Color" -> "WonderSwan-Black-Left.png"
-        "MS-DOS / PC" -> "IBM PC 5150.jpg"
-        else -> null
-    } ?: return null
-    return "https://commons.wikimedia.org/wiki/Special:FilePath/" + Uri.encode(file)
+private fun consoleArtworkResource(system: String): Int = when (system) {
+    "Nintendo Entertainment System" -> R.drawable.retrohub_nes
+    "Super Nintendo" -> R.drawable.retrohub_snes
+    "Game Boy" -> R.drawable.retrohub_gb
+    "Game Boy Color" -> R.drawable.retrohub_gbc
+    "Game Boy Advance" -> R.drawable.retrohub_gba
+    "Nintendo 64" -> R.drawable.retrohub_n64
+    "Nintendo DS" -> R.drawable.retrohub_nds
+    "Azahar · Nintendo 3DS" -> R.drawable.retrohub_3ds
+    "Virtual Boy" -> R.drawable.retrohub_vb
+    "PlayStation / PS1" -> R.drawable.retrohub_psx
+    "PlayStation Portable" -> R.drawable.retrohub_psp
+    "Mega Drive / Genesis" -> R.drawable.retrohub_mega
+    "Sega CD / Mega-CD" -> R.drawable.retrohub_segacd
+    "Game Gear" -> R.drawable.retrohub_gamegear
+    "Master System" -> R.drawable.retrohub_master
+    "Mega Drive 32X" -> R.drawable.retrohub_32x
+    "Sega Saturn" -> R.drawable.retrohub_saturn
+    "3DO Interactive Multiplayer" -> R.drawable.retrohub_3do
+    "Arcade / FinalBurn Neo", "MAME 2003" -> R.drawable.retrohub_arcade
+    "Atari 2600" -> R.drawable.retrohub_atari2600
+    "Atari 5200" -> R.drawable.retrohub_atari5200
+    "Atari 7800" -> R.drawable.retrohub_atari7800
+    "Atari Jaguar" -> R.drawable.retrohub_jaguar
+    "Atari Lynx" -> R.drawable.retrohub_lynx
+    "ColecoVision" -> R.drawable.retrohub_coleco
+    "Commodore 64" -> R.drawable.retrohub_c64
+    "Commodore 128" -> R.drawable.retrohub_c128
+    "Commodore Amiga" -> R.drawable.retrohub_amiga
+    "Commodore PET" -> R.drawable.retrohub_pet
+    "Commodore Plus/4" -> R.drawable.retrohub_plus4
+    "Commodore VIC-20" -> R.drawable.retrohub_vic20
+    "PC Engine / TurboGrafx-16" -> R.drawable.retrohub_pce
+    "PC-FX" -> R.drawable.retrohub_pcfx
+    "Neo Geo Pocket" -> R.drawable.retrohub_ngp
+    "WonderSwan / Color" -> R.drawable.retrohub_ws
+    "MS-DOS / PC" -> R.drawable.retrohub_dos
+    else -> 0
 }
 
 @Composable
@@ -506,10 +503,10 @@ private fun EmptyLibrary() {
 
 @Composable
 private fun SystemArtwork(system: String, modifier: Modifier = Modifier) {
-    val url = consoleImageUrl(system)
-    if (url != null) {
-        AsyncImage(
-            model = url,
+    val resource = consoleArtworkResource(system)
+    if (resource != 0) {
+        Image(
+            painter = painterResource(id = resource),
             contentDescription = system,
             modifier = modifier,
             contentScale = ContentScale.Fit
