@@ -8,6 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -220,62 +222,118 @@ private fun TopBar(selected: String?, totalGames: Int, onBack: () -> Unit, onAdd
 
 @Composable
 private fun HomeScreen(systems: List<String>, games: List<Game>, onSelect: (String) -> Unit) {
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 30.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+    var index by remember(systems) { mutableIntStateOf(0) }
+    val system = systems.getOrNull(index)
+    val count = games.count { it.system == system }
+
+    if (system == null) {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            EmptyLibrary()
+        }
+        return
+    }
+
+    Box(
+        Modifier.fillMaxSize()
+            .background(Color.Black)
+            .pointerInput(systems, index) {
+                var drag = 0f
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, amount -> drag += amount },
+                    onDragEnd = {
+                        if (drag < -45f) index = (index + 1).coerceAtMost(systems.lastIndex)
+                        if (drag > 45f) index = (index - 1).coerceAtLeast(0)
+                        drag = 0f
+                    }
+                )
+            }
     ) {
-        item {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(174.dp).clip(RoundedCornerShape(24.dp))) {
-                Canvas(Modifier.fillMaxSize()) {
-                    drawRect(brush = Brush.linearGradient(listOf(Color(0xFF273B32), Color(0xFF141C24), Color(0xFF25213A))))
-                    drawCircle(Color(0xFFB8F36B).copy(alpha = .12f), size.minDimension * .72f, Offset(size.width * .88f, size.height * .18f))
-                    drawCircle(Color(0xFFB8F36B).copy(alpha = .07f), size.minDimension * .52f, Offset(size.width * .78f, size.height * .7f))
-                }
-                Column(Modifier.align(Alignment.CenterStart).padding(start = 24.dp, end = 120.dp)) {
-                    Text("TU PRÓXIMA AVENTURA", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Spacer(Modifier.height(9.dp))
-                    Text("Todo tu retro\nen un solo lugar.", color = MaterialTheme.colorScheme.onSurface, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("${games.size} juegos · ${systems.size} sistemas", color = Color(0xFFC1C8C7), fontSize = 12.sp)
-                }
-                Text("✦", Modifier.align(Alignment.CenterEnd).padding(end = 28.dp), color = MaterialTheme.colorScheme.primary, fontSize = 65.sp)
-            }
+        Row(
+            Modifier.align(Alignment.CenterStart).padding(start = 4.dp)
+                .size(width = 48.dp, height = 88.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { index = (index - 1 + systems.size) % systems.size },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text("‹", color = Color.White.copy(alpha = .55f), fontSize = 48.sp, fontWeight = FontWeight.Light)
         }
-        item {
-            Column {
-                SectionHeading("TUS CONSOLAS", "Desliza para explorar")
-                Spacer(Modifier.height(13.dp))
-                if (systems.isEmpty()) {
-                    EmptyLibrary()
-                } else {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(13.dp)
-                    ) {
-                        items(systems) { system ->
-                            val count = games.count { it.system == system }
-                            SystemCard(system, count, onClick = { onSelect(system) })
-                        }
-                    }
-                }
-            }
+        Row(
+            Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)
+                .size(width = 48.dp, height = 88.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { index = (index + 1) % systems.size },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text("›", color = Color.White.copy(alpha = .55f), fontSize = 48.sp, fontWeight = FontWeight.Light)
         }
-        item {
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                SectionHeading("AÑADIDOS A TU COLECCIÓN", "Tus juegos importados")
-                Spacer(Modifier.height(12.dp))
-                if (games.isEmpty()) {
-                    Text("Pulsa el botón + para importar una carpeta o un ZIP.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 54.dp, vertical = 12.dp)
+                .clickable { onSelect(system) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                val image = consoleImageUrl(system)
+                if (image != null) {
+                    AsyncImage(
+                        model = image,
+                        contentDescription = system,
+                        modifier = Modifier.fillMaxWidth().fillMaxHeight(.88f),
+                        contentScale = ContentScale.Fit
+                    )
                 } else {
-                    games.take(5).forEach { game ->
-                        GameRow(game, onClick = { onSelect(game.system) })
-                        Spacer(Modifier.height(9.dp))
-                    }
+                    SystemArtwork(system, Modifier.fillMaxWidth(.78f).fillMaxHeight(.68f))
                 }
             }
+            Text(
+                system,
+                color = Color(0xFFF7F7F7),
+                fontSize = 27.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-.6).sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Text(
+                "TOCA PARA ABRIR TU BIBLIOTECA",
+                color = Color(0xFF777777),
+                fontSize = 10.sp,
+                letterSpacing = 1.8.sp,
+                modifier = Modifier.padding(top = 17.dp)
+            )
+            Text(
+                "${count} JUEGOS     ·     ${index + 1} / ${systems.size}",
+                color = Color(0xFF555555),
+                fontSize = 10.sp,
+                letterSpacing = 1.5.sp,
+                modifier = Modifier.padding(top = 20.dp, bottom = 10.dp)
+            )
         }
     }
+}
+
+private fun consoleImageUrl(system: String): String? {
+    val file = when (system) {
+        "NES" -> "NES-Console-Set.png"
+        "SNES" -> "SNES-Mod1-Console-Set.png"
+        "Game Boy" -> "Game Boy Play It Loud! Transparent American Edition.png"
+        "Game Boy Color" -> "Nintendo-Game-Boy-Color-FL.png"
+        "Game Boy Advance" -> "GameBoyAdvance-transparent.png"
+        "Nintendo 64" -> "N64-Console-Set.png"
+        "Nintendo DS" -> "Nintendo-DS-Fat-Blue.png"
+        "Nintendo 3DS" -> "Nintendo-3DS-AquaOpen.png"
+        "PlayStation" -> "PlayStationConsole bkg-transparent.png"
+        "Atari 2600" -> "Atari-2600-Jr-FL.png"
+        "Atari 7800" -> "Atari-7800-Console-Set.png"
+        "Atari Lynx" -> "Atari-Lynx-I-Handheld.png"
+        else -> null
+    } ?: return null
+    return "https://commons.wikimedia.org/wiki/Special:FilePath/" + Uri.encode(file)
 }
 
 @Composable
