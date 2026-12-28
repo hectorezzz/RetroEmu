@@ -249,7 +249,7 @@ private fun HomeScreen(
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) { EmptyLibrary() }
         return
     }
-    val count = games.count { it.system == system }
+    
     Box(
         Modifier.fillMaxSize().background(Color.Black)
             .pointerInput(systems, index) {
@@ -282,7 +282,7 @@ private fun HomeScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                SystemArtwork(system, Modifier.fillMaxWidth(.88f).fillMaxHeight(.88f))
+                SystemArtwork(system, Modifier.fillMaxWidth(.88f).fillMaxHeight(.72f))
             }
             Text(system, color = Color(0xFFF7F7F7), fontSize = 25.sp, fontWeight = FontWeight.Bold,
                 letterSpacing = (-.7).sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -292,7 +292,7 @@ private fun HomeScreen(
                 letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 25.dp))
         }
         Text(
-            "${(index + 1).toString().padStart(2, '0')} / ${systems.size.toString().padStart(2, '0')}   ·   $count JUEGOS",
+            "${(index + 1).toString().padStart(2, '0')} / ${systems.size.toString().padStart(2, '0')}",
             color = Color(0xFF656565), fontSize = 11.sp, letterSpacing = 2.sp,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp)
         )
@@ -303,9 +303,9 @@ private fun HomeScreen(
 }
 
 private fun systemMaker(system: String): String = when {
-    system.startsWith("Nintendo") || system in listOf("Super Nintendo", "Game Boy", "Game Boy Color", "Game Boy Advance", "Virtual Boy") -> "Nintendo"
+    system.startsWith("Nintendo") || system.startsWith("Azahar") || system in listOf("Super Nintendo", "Game Boy", "Game Boy Color", "Game Boy Advance", "Virtual Boy") -> if (system.startsWith("Azahar")) "Nintendo · Azahar" else "Nintendo"
     system.startsWith("PlayStation") -> "Sony"
-    system.contains("Sega") || system in listOf("Mega Drive / Genesis", "Game Gear", "Master System", "Mega Drive 32X") -> "Sega"
+    system.contains("Sega") || system in listOf("Mega Drive / Genesis", "Sega CD / Mega-CD", "Game Gear", "Master System", "Mega Drive 32X") -> "Sega"
     system.startsWith("Atari") -> "Atari"
     system.startsWith("Commodore") -> "Commodore"
     system.contains("Arcade") || system == "MAME 2003" -> "Arcade"
